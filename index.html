@@ -4,105 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>うんち占い | Pinda Lab</title>
-<meta name="description" content="きょうの うんち占い!毎日かわる うんちの けっか で、きょうの 運勢を チェック!">
-<meta property="og:title" content="うんち占い">
-<meta property="og:description" content="きょうの うんち占い!毎日かわる けっか で運勢チェック">
+<meta property="og:title" content="Poop Fortune">
 <meta property="og:url" content="https://pndshch.github.io/unchi-uranai/">
-<meta name="twitter:card" content="summary">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body {
-    background: radial-gradient(ellipse at top, #3a200d 0%, #0d1117 70%);
-    color: #e6edf3;
-    font-family: 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 24px 16px 32px;
-    user-select: none;
-    -webkit-user-select: none;
-}
-.topbar {
-    width: 100%;
-    max-width: 480px;
-    display: flex;
-    justify-content: space-between;
-    color: #6d7680;
-    font-size: 12px;
-    margin-bottom: 12px;
-}
+body { background: radial-gradient(ellipse at top, #3a200d 0%, #0d1117 70%); color: #e6edf3; font-family: 'Hiragino Maru Gothic ProN', system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 24px 16px 32px; user-select: none; }
+.lang-switch { position: fixed; top: 12px; right: 12px; display: flex; gap: 2px; background: rgba(22,27,34,0.9); border: 1px solid #30363d; border-radius: 8px; padding: 3px; z-index: 1000; }
+.lang-btn { background: transparent; border: none; color: #7d8590; font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-family: system-ui, sans-serif; }
+.lang-btn.active { background: #f59e0b; color: #fff; }
+.topbar { width: 100%; max-width: 480px; display: flex; justify-content: space-between; color: #6d7680; font-size: 12px; margin-bottom: 12px; }
 .topbar a { color: #6d7680; text-decoration: none; }
-.topbar a:hover { color: #fff; }
-
-.brand {
-    text-align: center;
-    margin-bottom: 16px;
-}
-.brand-title {
-    font-size: 32px;
-    font-weight: 800;
-    background: linear-gradient(135deg, #f59e0b, #f97316);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
+.brand { text-align: center; margin-bottom: 16px; }
+.brand-title { font-size: 32px; font-weight: 800; background: linear-gradient(135deg, #f59e0b, #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand-sub { color: #8b949e; font-size: 13px; margin-top: 4px; }
 .date { color: #f59e0b; font-size: 14px; margin-top: 6px; font-weight: 700; }
-
-.poop {
-    font-size: 140px;
-    line-height: 1;
-    margin: 16px 0;
-    cursor: pointer;
-    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
-    filter: drop-shadow(0 8px 32px rgba(245,158,11,0.3));
-}
+.poop { font-size: 140px; line-height: 1; margin: 16px 0; cursor: pointer; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); filter: drop-shadow(0 8px 32px rgba(245,158,11,0.3)); }
 .poop:active { transform: scale(0.92); }
 .poop.spin { animation: spin 0.8s; }
-@keyframes spin {
-    0% { transform: rotate(0) scale(1); }
-    50% { transform: rotate(180deg) scale(1.2); }
-    100% { transform: rotate(360deg) scale(1); }
-}
-
-.tap-hint {
-    color: #f59e0b;
-    font-size: 16px;
-    font-weight: 700;
-    text-align: center;
-    margin-top: 8px;
-    animation: pulse 1.4s infinite;
-}
-@keyframes pulse {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; }
-}
+@keyframes spin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg) scale(1); } }
+.tap-hint { color: #f59e0b; font-size: 16px; font-weight: 700; text-align: center; margin-top: 8px; animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 .tap-hint.hidden { display: none; }
-
-.card {
-    width: 100%;
-    max-width: 420px;
-    background: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 18px;
-    padding: 24px 22px;
-    margin-top: 8px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-    display: none;
-}
+.card { width: 100%; max-width: 420px; background: #161b22; border: 1px solid #30363d; border-radius: 18px; padding: 24px 22px; margin-top: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); display: none; }
 .card.show { display: block; animation: appear 0.5s cubic-bezier(.34,1.56,.64,1); }
-@keyframes appear {
-    from { opacity: 0; transform: translateY(20px) scale(0.96); }
-    to { opacity: 1; transform: none; }
-}
-
-.luck-line {
-    text-align: center;
-    margin-bottom: 18px;
-    padding-bottom: 16px;
-    border-bottom: 1px dashed #30363d;
-}
+@keyframes appear { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: none; } }
+.luck-line { text-align: center; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px dashed #30363d; }
 .luck-label { color: #8b949e; font-size: 12px; letter-spacing: 1px; margin-bottom: 4px; }
 .luck-rank { font-size: 36px; font-weight: 900; }
 .luck-rank.s { color: #f0abfc; text-shadow: 0 0 20px rgba(240,171,252,0.5); }
@@ -110,175 +36,169 @@ body {
 .luck-rank.b { color: #60a5fa; }
 .luck-rank.c { color: #f59e0b; }
 .luck-rank.d { color: #f87171; }
-
-.attr {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 0;
-    font-size: 14px;
-    border-bottom: 1px dotted #21262d;
-}
+.attr { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; border-bottom: 1px dotted #21262d; }
 .attr:last-of-type { border-bottom: none; }
 .attr-label { color: #8b949e; font-size: 12px; }
 .attr-val { color: #fff; font-weight: 700; }
-
-.pred {
-    margin-top: 16px;
-    padding: 14px;
-    background: rgba(245,158,11,0.1);
-    border: 1px solid rgba(245,158,11,0.3);
-    border-radius: 10px;
-    color: #fcd34d;
-    font-size: 13px;
-    line-height: 1.7;
-    text-align: center;
-}
-
-.actions {
-    display: flex;
-    gap: 8px;
-    width: 100%;
-    max-width: 420px;
-    margin-top: 14px;
-}
-.btn {
-    flex: 1;
-    padding: 12px;
-    border: none;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    font-family: inherit;
-    cursor: pointer;
-    color: #fff;
-    text-align: center;
-    text-decoration: none;
-}
+.pred { margin-top: 16px; padding: 14px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 10px; color: #fcd34d; font-size: 13px; line-height: 1.7; text-align: center; }
+.actions { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-top: 14px; }
+.btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; color: #fff; text-align: center; text-decoration: none; }
 .btn:active { transform: scale(0.96); }
 .btn-share { background: #1d9bf0; }
 .btn-back { background: #30363d; }
-
-.footer {
-    margin-top: 16px;
-    color: #6d7680;
-    font-size: 11px;
-    text-align: center;
-}
+.footer { margin-top: 16px; color: #6d7680; font-size: 11px; text-align: center; }
 .footer a { color: #6d7680; text-decoration: none; }
-.footer a:hover { color: #fff; }
 </style>
 </head>
 <body>
-<div class="topbar">
-    <a href="https://pndshch.github.io/">← Pinda Lab</a>
-    <span>うんち占い</span>
+<div class="lang-switch">
+    <button class="lang-btn" data-lang="ja">JP</button>
+    <button class="lang-btn" data-lang="en">EN</button>
 </div>
+<div class="topbar"><a href="https://pndshch.github.io/" data-i18n="back">← Pinda Lab</a><span data-i18n="title">うんち占い</span></div>
 
 <div class="brand">
-    <div class="brand-title">うんち占い</div>
-    <div class="brand-sub">きょうの うんち、どんな かんじ?</div>
+    <div class="brand-title" data-i18n="title">うんち占い</div>
+    <div class="brand-sub" data-i18n="subtitle">きょうの うんち、どんな かんじ?</div>
     <div class="date" id="date"></div>
 </div>
 
 <div class="poop" id="poop">💩</div>
-<div class="tap-hint" id="hint">↑ うんちを タップして うらなう</div>
+<div class="tap-hint" id="hint" data-i18n="tapHint">↑ うんちを タップして うらなう</div>
 
 <div class="card" id="card">
     <div class="luck-line">
-        <div class="luck-label">きょうの うんち運</div>
+        <div class="luck-label" data-i18n="luckLabel">きょうの うんち運</div>
         <div class="luck-rank" id="rank">A</div>
     </div>
-    <div class="attr"><span class="attr-label">かたち</span><span class="attr-val" id="shape">—</span></div>
-    <div class="attr"><span class="attr-label">いろ</span><span class="attr-val" id="color">—</span></div>
-    <div class="attr"><span class="attr-label">おおきさ</span><span class="attr-val" id="size">—</span></div>
-    <div class="attr"><span class="attr-label">かおり</span><span class="attr-val" id="smell">—</span></div>
-    <div class="attr"><span class="attr-label">きょうの ラッキーなん</span><span class="attr-val" id="lucky">—</span></div>
+    <div class="attr"><span class="attr-label" data-i18n="attrShape">かたち</span><span class="attr-val" id="shape">—</span></div>
+    <div class="attr"><span class="attr-label" data-i18n="attrColor">いろ</span><span class="attr-val" id="color">—</span></div>
+    <div class="attr"><span class="attr-label" data-i18n="attrSize">おおきさ</span><span class="attr-val" id="size">—</span></div>
+    <div class="attr"><span class="attr-label" data-i18n="attrSmell">かおり</span><span class="attr-val" id="smell">—</span></div>
+    <div class="attr"><span class="attr-label" data-i18n="attrLucky">きょうの ラッキーなん</span><span class="attr-val" id="lucky">—</span></div>
     <div class="pred" id="pred">—</div>
 </div>
 
 <div class="actions" id="actions" style="display:none">
-    <button class="btn btn-share" id="share">𝕏 にシェア</button>
-    <a class="btn btn-back" href="https://pndshch.github.io/">Pinda Lab</a>
+    <button class="btn btn-share" id="share" data-i18n="share">𝕏 にシェア</button>
+    <a class="btn btn-back" href="https://pndshch.github.io/" data-i18n="backBtn">Pinda Lab</a>
 </div>
 
-<div class="footer">
-    <p><a href="https://pndshch.github.io/">© Pinda Lab</a> · <a href="https://www.buymeacoffee.com/pndshch" target="_blank">☕</a></p>
-</div>
+<div class="footer"><p><a href="https://pndshch.github.io/">© Pinda Lab</a> · <a href="https://www.buymeacoffee.com/pndshch" target="_blank">☕</a></p></div>
 
 <script>
 'use strict';
-const today = new Date();
-document.getElementById('date').textContent =
-    `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日 (${'日月火水木金土'[today.getDay()]})`;
-
-// deterministic RNG from date
-function makeRng(seed) {
-    let h = 2166136261;
-    for (let i = 0; i < seed.length; i++) {
-        h ^= seed.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-    return function() {
-        h = Math.imul(h ^ h >>> 15, 2246822507);
-        h = Math.imul(h ^ h >>> 13, 3266489909);
-        h ^= h >>> 16;
-        return (h >>> 0) / 4294967296;
-    };
-}
-function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
-
-const SHAPES = ['バナナがた', 'もりあげ山', 'ぐにゃぐにゃ', 'まんまる玉', 'ながーい棒', 'ふしぎ宇宙形', 'ふた山'];
-const COLORS = ['チョコレート色', 'こがね色', 'むらさきっぽい', 'みどりがかった茶色', 'やや黒め', 'うすいクリーム'];
-const SIZES = ['ちょっぴり', 'ふつう', 'なかなか', 'たっぷり', 'びっくりサイズ'];
-const SMELLS = ['ほんのり', 'まあまあ', 'こくのある', 'なかなかパンチ', 'びっくり!'];
-const LUCKIES = ['オムライス', 'ヨーグルト', 'バナナ', 'カレーライス', 'ラーメン', 'りんご', 'たまごやき', 'ハンバーグ', 'うどん', 'ぶどう', 'いちご', 'プリン'];
-const PREDS_S = ['きょうは スーパーラッキー!ぜんぶ うまくいく予感。', 'まわりの人が やさしくしてくれる ふしぎな1日!'];
-const PREDS_A = ['きょうは いい1日に なりそう!友だちと たのしくすごせる。', 'おべんきょうが すいすい すすむ日!'];
-const PREDS_B = ['ふつうな日。でも たべものが おいしく感じるよ。', 'ちょっと ねむい日。でも しっかり ごはんを たべればOK!'];
-const PREDS_C = ['ちょっと ぼーっとしちゃう日。あわてないで。', 'おちこみそうな日。でも 友だちが はげましてくれる!'];
-const PREDS_D = ['きょうは おなかに 気をつけて!きゅうけいを しっかり とろう。', 'ちょっと むずかしい日。でも 明日は きっと いい日!'];
-
-const seed = `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}-poop`;
-const rng = makeRng(seed);
-const rankIdx = Math.floor(rng() * 5);
-const RANKS = ['SS', 'S', 'A', 'B', 'C', 'D'];
-const r = rng();
-let rank, predList, rankClass;
-if (r < 0.05) { rank = 'SS'; predList = PREDS_S; rankClass = 's'; }
-else if (r < 0.15) { rank = 'S'; predList = PREDS_S; rankClass = 's'; }
-else if (r < 0.45) { rank = 'A'; predList = PREDS_A; rankClass = 'a'; }
-else if (r < 0.75) { rank = 'B'; predList = PREDS_B; rankClass = 'b'; }
-else if (r < 0.92) { rank = 'C'; predList = PREDS_C; rankClass = 'c'; }
-else { rank = 'D'; predList = PREDS_D; rankClass = 'd'; }
-
-const result = {
-    rank, rankClass,
-    shape: pick(rng, SHAPES),
-    color: pick(rng, COLORS),
-    size: pick(rng, SIZES),
-    smell: pick(rng, SMELLS),
-    lucky: pick(rng, LUCKIES),
-    pred: pick(rng, predList),
+const I18N = {
+    ja: { title: 'うんち占い', subtitle: 'きょうの うんち、どんな かんじ?', back: '← Pinda Lab',
+          tapHint: '↑ うんちを タップして うらなう',
+          luckLabel: 'きょうの うんち運', attrShape: 'かたち', attrColor: 'いろ', attrSize: 'おおきさ', attrSmell: 'かおり', attrLucky: 'きょうの ラッキーなん',
+          share: '𝕏 にシェア', backBtn: 'Pinda Lab',
+          weekdays: '日月火水木金土',
+          dateFormat: (y,m,d,w) => `${y}年${m}月${d}日 (${w})`,
+          shapes: ['バナナがた', 'もりあげ山', 'ぐにゃぐにゃ', 'まんまる玉', 'ながーい棒', 'ふしぎ宇宙形', 'ふた山'],
+          colors: ['チョコレート色', 'こがね色', 'むらさきっぽい', 'みどりがかった茶色', 'やや黒め', 'うすいクリーム'],
+          sizes: ['ちょっぴり', 'ふつう', 'なかなか', 'たっぷり', 'びっくりサイズ'],
+          smells: ['ほんのり', 'まあまあ', 'こくのある', 'なかなかパンチ', 'びっくり!'],
+          luckies: ['オムライス','ヨーグルト','バナナ','カレーライス','ラーメン','りんご','たまごやき','ハンバーグ','うどん','ぶどう','いちご','プリン'],
+          predS: ['きょうは スーパーラッキー!ぜんぶ うまくいく予感。','まわりの人が やさしくしてくれる ふしぎな1日!'],
+          predA: ['きょうは いい1日に なりそう!友だちと たのしくすごせる。','おべんきょうが すいすい すすむ日!'],
+          predB: ['ふつうな日。でも たべものが おいしく感じるよ。','ちょっと ねむい日。でも しっかり ごはんを たべればOK!'],
+          predC: ['ちょっと ぼーっとしちゃう日。あわてないで。','おちこみそうな日。でも 友だちが はげましてくれる!'],
+          predD: ['きょうは おなかに 気をつけて!きゅうけいを しっかり とろう。','ちょっと むずかしい日。でも 明日は きっと いい日!'],
+          shareText: (rank, shape, lucky, pred) => `きょうの うんち運は ${rank} ランク!\nかたち: ${shape}\nラッキー: ${lucky}\n\n${pred}` },
+    en: { title: 'Poop Fortune', subtitle: 'How\'s your poop today?', back: '← Pinda Lab',
+          tapHint: '↑ Tap the poop to read your fortune',
+          luckLabel: 'Today\'s Poop Luck', attrShape: 'Shape', attrColor: 'Color', attrSize: 'Size', attrSmell: 'Aroma', attrLucky: 'Lucky Food',
+          share: 'Share on 𝕏', backBtn: 'Pinda Lab',
+          weekdays: 'SunMonTueWedThuFriSat'.match(/.{3}/g),
+          dateFormat: (y,m,d,w) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')} (${w})`,
+          shapes: ['Banana shape', 'Mountain heap', 'Wobbly', 'Round ball', 'Long log', 'Mystery cosmic', 'Twin peaks'],
+          colors: ['Chocolate', 'Golden', 'Slightly purple', 'Greenish brown', 'Dark', 'Pale cream'],
+          sizes: ['Tiny bit', 'Average', 'Quite a lot', 'Plenty', 'Wow-sized'],
+          smells: ['Faint', 'So-so', 'Rich', 'Punchy', 'Wow!'],
+          luckies: ['Omurice','Yogurt','Banana','Curry rice','Ramen','Apple','Tamagoyaki','Hamburger','Udon','Grapes','Strawberry','Pudding'],
+          predS: ['Super lucky day! Everything goes your way.','People will be kind to you today!'],
+          predA: ['A great day with friends!','Your studies will flow easily today!'],
+          predB: ['An ordinary day. But food tastes extra good.','A bit sleepy, but eat well and you\'ll be fine!'],
+          predC: ['A spacey day. Don\'t rush.','Might feel down, but a friend will cheer you up!'],
+          predD: ['Watch your tummy today! Take breaks.','A tough day. But tomorrow will be better!'],
+          shareText: (rank, shape, lucky, pred) => `Today's poop luck: ${rank} rank!\nShape: ${shape}\nLucky: ${lucky}\n\n${pred}` },
 };
+let curLang = 'ja';
+function applyLang(lang) {
+    curLang = lang;
+    const dict = I18N[lang] || I18N.ja;
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.dataset.i18n; if (typeof dict[key] === 'string') el.textContent = dict[key]; });
+    document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
+    try { localStorage.setItem('pl-lang', lang); } catch {}
+    document.title = dict.title + ' | Pinda Lab';
+    // re-render date and result if shown
+    renderDate();
+    if (revealed) renderResult();
+}
+document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => applyLang(btn.dataset.lang)));
+
+const today = new Date();
+function renderDate() {
+    const dict = I18N[curLang] || I18N.ja;
+    const w = typeof dict.weekdays === 'string' ? dict.weekdays[today.getDay()] : dict.weekdays[today.getDay()];
+    document.getElementById('date').textContent = dict.dateFormat(today.getFullYear(), today.getMonth()+1, today.getDate(), w);
+}
+
+function makeRng(seed) { let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function() { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+const seed = `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}-poop`;
+const rng1 = makeRng(seed);
+const r = rng1();
+let rank, rankClass;
+if (r < 0.05) { rank = 'SS'; rankClass = 's'; }
+else if (r < 0.15) { rank = 'S'; rankClass = 's'; }
+else if (r < 0.45) { rank = 'A'; rankClass = 'a'; }
+else if (r < 0.75) { rank = 'B'; rankClass = 'b'; }
+else if (r < 0.92) { rank = 'C'; rankClass = 'c'; }
+else { rank = 'D'; rankClass = 'd'; }
+// store random indices, look up text from current lang
+const rng2 = makeRng(seed + '-idx');
+function pickIdx(arr) { return Math.floor(rng2() * arr.length); }
+// to ensure consistent indices, run rng2 deterministically
+const indices = {};
+['shapes','colors','sizes','smells','luckies'].forEach(k => { indices[k] = pickIdx(I18N.ja[k]); });
+let predListKey;
+if (rank === 'SS' || rank === 'S') predListKey = 'predS';
+else if (rank === 'A') predListKey = 'predA';
+else if (rank === 'B') predListKey = 'predB';
+else if (rank === 'C') predListKey = 'predC';
+else predListKey = 'predD';
+indices.pred = pickIdx(I18N.ja[predListKey]);
 
 let revealed = false;
+function renderResult() {
+    const dict = I18N[curLang] || I18N.ja;
+    const result = {
+        rank, rankClass,
+        shape: dict.shapes[indices.shapes],
+        color: dict.colors[indices.colors],
+        size: dict.sizes[indices.sizes],
+        smell: dict.smells[indices.smells],
+        lucky: dict.luckies[indices.luckies],
+        pred: dict[predListKey][indices.pred],
+    };
+    const rankEl = document.getElementById('rank');
+    rankEl.textContent = rank; rankEl.className = 'luck-rank ' + rankClass;
+    document.getElementById('shape').textContent = result.shape;
+    document.getElementById('color').textContent = result.color;
+    document.getElementById('size').textContent = result.size;
+    document.getElementById('smell').textContent = result.smell;
+    document.getElementById('lucky').textContent = result.lucky;
+    document.getElementById('pred').textContent = result.pred;
+}
 function reveal() {
     if (revealed) return;
     revealed = true;
     document.getElementById('poop').classList.add('spin');
     document.getElementById('hint').classList.add('hidden');
-
     setTimeout(() => {
-        const rankEl = document.getElementById('rank');
-        rankEl.textContent = result.rank;
-        rankEl.className = 'luck-rank ' + result.rankClass;
-        document.getElementById('shape').textContent = result.shape;
-        document.getElementById('color').textContent = result.color;
-        document.getElementById('size').textContent = result.size;
-        document.getElementById('smell').textContent = result.smell;
-        document.getElementById('lucky').textContent = result.lucky;
-        document.getElementById('pred').textContent = result.pred;
+        renderResult();
         document.getElementById('card').classList.add('show');
         document.getElementById('actions').style.display = 'flex';
     }, 600);
@@ -286,10 +206,21 @@ function reveal() {
 
 document.getElementById('poop').addEventListener('click', reveal);
 document.getElementById('share').addEventListener('click', () => {
-    const txt = `きょうの うんち運は ${result.rank} ランク!\nかたち: ${result.shape}\nラッキー: ${result.lucky}\n\n${result.pred}`;
+    const dict = I18N[curLang] || I18N.ja;
+    const txt = dict.shareText(
+        rank,
+        dict.shapes[indices.shapes],
+        dict.luckies[indices.luckies],
+        dict[predListKey][indices.pred]
+    );
     const url = 'https://pndshch.github.io/unchi-uranai/';
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
 });
+
+let initLang;
+try { initLang = localStorage.getItem('pl-lang'); } catch {}
+if (!initLang) { const nav = (navigator.language || 'ja').toLowerCase(); initLang = nav.startsWith('ja') ? 'ja' : 'en'; }
+applyLang(initLang);
 </script>
 </body>
 </html>
