@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>おはなしさいころ | Pinda Lab</title>
+<meta property="og:title" content="おはなしさいころ — Story Dice">
+<meta property="og:description" content="さいころをふって ふしぎな おはなしをつくろう！ 5〜8さいむけ">
+<meta property="og:url" content="https://pndshch.github.io/ohanashi-saikoro/">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: radial-gradient(ellipse at top, #1a0a40 0%, #0d1117 65%);
+  color: #e6edf3;
+  font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px 36px;
+  user-select: none;
+}
+
+/* ── lang switch ── */
+.lang-switch {
+  position: fixed; top: 12px; right: 12px;
+  display: flex; gap: 2px;
+  background: rgba(22,27,34,0.92); border: 1px solid #30363d;
+  border-radius: 8px; padding: 3px; z-index: 1000;
+}
+.lang-btn {
+  background: transparent; border: none; color: #7d8590;
+  font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 5px;
+  cursor: pointer; font-family: system-ui, sans-serif;
+}
+.lang-btn.active { background: #7c3aed; color: #fff; }
+
+/* ── topbar ── */
+.topbar {
+  width: 100%; max-width: 480px;
+  display: flex; justify-content: space-between;
+  color: #6d7680; font-size: 12px; margin-bottom: 10px;
+}
+.topbar a { color: #6d7680; text-decoration: none; }
+
+/* ── brand ── */
+.brand { text-align: center; margin-bottom: 18px; }
+.brand-icon { font-size: 52px; display: block; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+.brand-title {
+  font-size: 26px; font-weight: 800;
+  background: linear-gradient(135deg, #a78bfa, #f472b6);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  margin-top: 6px;
+}
+.brand-sub { color: #8b949e; font-size: 13px; margin-top: 4px; }
+.age-badge {
+  display: inline-block;
+  background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.4);
+  border-radius: 20px; padding: 3px 12px;
+  font-size: 11px; color: #c4b5fd; margin-top: 8px; font-weight: 700;
+}
+
+/* ── intro hint ── */
+.intro-hint {
+  color: #a78bfa; font-size: 14px; font-weight: 700;
+  text-align: center; margin-bottom: 14px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.55} 50%{opacity:1} }
+
+/* ── dice grid ── */
+.dice-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 8px; width: 100%; max-width: 420px; margin-bottom: 18px;
+}
+.die-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.die-label { font-size: 9px; color: #8b949e; font-weight: 700; letter-spacing: 0.3px; text-align: center; }
+
+.die {
+  width: 100%; aspect-ratio: 1;
+  background: linear-gradient(145deg, #2a1d5c, #18133d);
+  border: 2px solid rgba(167,139,250,0.35);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(22px, 7vw, 34px);
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+  transition: transform 0.12s, border-color 0.3s, box-shadow 0.3s;
+  position: relative;
+}
+.die:active { transform: scale(0.9); }
+.die.rolling { animation: roll-spin 0.65s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes roll-spin {
+  0%   { transform: rotateX(0)    rotateY(0)    scale(1); }
+  25%  { transform: rotateX(200deg) rotateY(100deg) scale(1.18); }
+  50%  { transform: rotateX(390deg) rotateY(200deg) scale(0.88); }
+  75%  { transform: rotateX(560deg) rotateY(300deg) scale(1.12); }
+  100% { transform: rotateX(720deg) rotateY(360deg) scale(1); }
+}
+.die.glow {
+  border-color: rgba(167,139,250,0.85);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 0 18px rgba(167,139,250,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.die.secret-glow {
+  border-color: #f59e0b;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 0 22px rgba(245,158,11,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+  animation: secret-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes secret-pulse { from{box-shadow:0 4px 18px rgba(0,0,0,0.45),0 0 14px rgba(245,158,11,0.4)} to{box-shadow:0 4px 18px rgba(0,0,0,0.45),0 0 28px rgba(245,158,11,0.7)} }
+
+.retap-hint {
+  color: #6b5ca5; font-size: 8px; font-weight: 600;
+  text-align: center; margin-top: 2px; display: none;
+}
+.retap-hint.show { display: block; }
+
+/* ── secret banner ── */
+.secret-banner {
+  width: 100%; max-width: 420px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(251,191,36,0.1));
+  border: 1px solid rgba(245,158,11,0.5);
+  border-radius: 10px; padding: 8px 14px;
+  text-align: center; color: #fcd34d;
+  font-size: 12px; font-weight: 700;
+  margin-bottom: 12px; display: none;
+  animation: appear 0.5s cubic-bezier(.34,1.56,.64,1);
+}
+.secret-banner.show { display: block; }
+
+/* ── roll button ── */
+.roll-btn {
+  width: 100%; max-width: 420px; padding: 15px;
+  background: linear-gradient(135deg, #6d28d9, #9333ea);
+  border: none; border-radius: 14px;
+  color: #fff; font-size: 17px; font-weight: 800;
+  font-family: inherit; cursor: pointer;
+  box-shadow: 0 4px 22px rgba(109,40,217,0.45);
+  transition: transform 0.12s, box-shadow 0.12s;
+  margin-bottom: 14px;
+}
+.roll-btn:active { transform: scale(0.97); box-shadow: 0 2px 10px rgba(109,40,217,0.3); }
+
+/* ── story card ── */
+.story-card {
+  width: 100%; max-width: 420px;
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 18px; padding: 20px 18px;
+  display: none; margin-bottom: 12px;
+}
+.story-card.show { display: block; animation: appear 0.5s cubic-bezier(.34,1.56,.64,1); }
+@keyframes appear { from{opacity:0;transform:translateY(18px) scale(0.96)} to{opacity:1;transform:none} }
+
+.story-label { color: #8b949e; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; text-align: center; }
+.story-emojis { display: flex; justify-content: center; gap: 6px; font-size: 24px; margin-bottom: 14px; }
+.story-text {
+  background: rgba(167,139,250,0.08);
+  border: 1px solid rgba(167,139,250,0.2);
+  border-radius: 12px; padding: 14px 12px;
+  color: #ddd6fe; font-size: 13.5px; line-height: 2; text-align: center;
+}
+.story-text .hl { color: #c4b5fd; font-weight: 800; }
+.story-text .hl-place { color: #86efac; font-weight: 800; }
+.story-text .hl-obj { color: #fda4af; font-weight: 800; }
+
+/* ── read aloud button ── */
+.read-btn {
+  width: 100%; padding: 10px; margin-top: 10px;
+  background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.3);
+  border-radius: 10px; color: #c4b5fd;
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; transition: background 0.2s;
+}
+.read-btn:hover { background: rgba(167,139,250,0.2); }
+.read-btn.reading { color: #f472b6; border-color: rgba(244,114,182,0.4); background: rgba(244,114,182,0.1); }
+
+/* ── actions ── */
+.actions { display: none; gap: 8px; width: 100%; max-width: 420px; }
+.actions.show { display: flex; }
+.btn {
+  flex: 1; padding: 12px; border: none; border-radius: 10px;
+  font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer; color: #fff; transition: transform 0.12s;
+}
+.btn:active { transform: scale(0.95); }
+.btn-share { background: #1d9bf0; }
+.btn-again { background: #30363d; }
+
+/* ── collection dot ── */
+.collection-row {
+  width: 100%; max-width: 420px;
+  display: none; flex-direction: column; align-items: center;
+  margin-bottom: 10px; gap: 4px;
+}
+.collection-row.show { display: flex; }
+.collection-label { font-size: 10px; color: #6d7680; font-weight: 600; }
+.dots { display: flex; gap: 5px; }
+.dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #21262d; border: 1px solid #30363d;
+  transition: background 0.3s, transform 0.3s;
+}
+.dot.filled { background: #a78bfa; border-color: #7c3aed; transform: scale(1.2); }
+.dot.secret-filled { background: #f59e0b; border-color: #d97706; transform: scale(1.3); }
+
+/* ── footer ── */
+.footer { margin-top: 20px; color: #6d7680; font-size: 11px; text-align: center; }
+.footer a { color: #6d7680; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn active" data-lang="ja">JP</button>
+  <button class="lang-btn" data-lang="en">EN</button>
+</div>
+
+<div class="topbar">
+  <a href="https://pndshch.github.io/" id="back-link">← Pinda Lab</a>
+  <span id="topbar-title">おはなしさいころ</span>
+</div>
+
+<div class="brand">
+  <span class="brand-icon">🎲</span>
+  <div class="brand-title" id="brand-title">おはなしさいころ</div>
+  <div class="brand-sub" id="brand-sub">さいころをふって ふしぎなおはなしを つくろう！</div>
+  <div class="age-badge" id="age-badge">5〜8さい むけ</div>
+</div>
+
+<div class="intro-hint" id="intro-hint">↓ ボタンを おして さいころを ふろう！</div>
+
+<div class="dice-grid">
+  <div class="die-wrap">
+    <div class="die" id="die-0">🎭</div>
+    <div class="die-label" id="label-0">キャラ</div>
+    <div class="retap-hint" id="retap-0" data-i="0">タップで<br>ふり直し</div>
+  </div>
+  <div class="die-wrap">
+    <div class="die" id="die-1">🗺️</div>
+    <div class="die-label" id="label-1">ばしょ</div>
+    <div class="retap-hint" id="retap-1" data-i="1">タップで<br>ふり直し</div>
+  </div>
+  <div class="die-wrap">
+    <div class="die" id="die-2">🎁</div>
+    <div class="die-label" id="label-2">もの</div>
+    <div class="retap-hint" id="retap-2" data-i="2">タップで<br>ふり直し</div>
+  </div>
+  <div class="die-wrap">
+    <div class="die" id="die-3">🌤️</div>
+    <div class="die-label" id="label-3">てんき</div>
+    <div class="retap-hint" id="retap-3" data-i="3">タップで<br>ふり直し</div>
+  </div>
+  <div class="die-wrap">
+    <div class="die" id="die-4">💭</div>
+    <div class="die-label" id="label-4">きもち</div>
+    <div class="retap-hint" id="retap-4" data-i="4">タップで<br>ふり直し</div>
+  </div>
+</div>
+
+<div class="secret-banner" id="secret-banner">✨ ひみつのコンボ！</div>
+
+<button class="roll-btn" id="roll-btn">🎲 さいころを ふる！</button>
+
+<div class="story-card" id="story-card">
+  <div class="story-label" id="story-label">✨ きょうの おはなし ✨</div>
+  <div class="story-emojis" id="story-emojis"></div>
+  <div class="story-text" id="story-text"></div>
+  <button class="read-btn" id="read-btn">🔊 よみあげる</button>
+</div>
+
+<div class="actions" id="actions">
+  <button class="btn btn-share" id="share-btn">𝕏 にシェア</button>
+  <button class="btn btn-again" id="again-btn">もう一回</button>
+</div>
+
+<div class="collection-row" id="collection-row">
+  <div class="collection-label" id="collection-label">コレクション</div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<div class="footer">
+  <p><a href="https://pndshch.github.io/">© Pinda Lab</a> · <a href="https://www.buymeacoffee.com/pndshch" target="_blank">☕</a></p>
+</div>
+
+<script>
+'use strict';
+
+/* ── DATA ── */
+const DATA = {
+  ja: {
+    back: '← Pinda Lab',
+    topbarTitle: 'おはなしさいころ',
+    brandTitle: 'おはなしさいころ',
+    brandSub: 'さいころをふって ふしぎなおはなしを つくろう！',
+    ageBadge: '5〜8さい むけ',
+    introHint: '↓ ボタンを おして さいころを ふろう！',
+    labels: ['キャラ', 'ばしょ', 'もの', 'てんき', 'きもち'],
+    retapHint: ['タップで\nふり直し', 'タップで\nふり直し', 'タップで\nふり直し', 'タップで\nふり直し', 'タップで\nふり直し'],
+    rollBtn: '🎲 さいころを ふる！',
+    storyLabel: '✨ きょうの おはなし ✨',
+    readBtn: '🔊 よみあげる',
+    readingBtn: '⏹ とめる',
+    share: '𝕏 にシェア',
+    again: 'もう一回',
+    collectionLabel: 'コレクション',
+    secretBanner: '✨ ひみつのコンボ！ とくべつなおはなし！',
+
+    chars: [
+      { emoji:'🧒', name:'こども',     art:'元気なこども' },
+      { emoji:'🐱', name:'ねこさん',   art:'しゃべれるねこ' },
+      { emoji:'🤖', name:'ロボット',   art:'ふしぎなロボット' },
+      { emoji:'🧙', name:'まほうつかい', art:'おじいさんまほうつかい' },
+      { emoji:'🦊', name:'きつね',     art:'かしこいきつね' },
+      { emoji:'👴', name:'おじいさん', art:'やさしいおじいさん' },
+    ],
+    places: [
+      { emoji:'🏠', name:'おうち',       art:'ちいさなおうち' },
+      { emoji:'🌲', name:'もり',         art:'ふかいもり' },
+      { emoji:'🌊', name:'うみのそこ',   art:'しずかなうみのそこ' },
+      { emoji:'☁️', name:'くものうえ',   art:'ふわふわくものうえ' },
+      { emoji:'🍦', name:'アイスのくに', art:'あまいアイスのくに' },
+      { emoji:'🚀', name:'うちゅう',     art:'きらきらうちゅう' },
+    ],
+    objects: [
+      { emoji:'🎈', name:'ふうせん',       art:'おおきなふうせん' },
+      { emoji:'🍕', name:'ピザ',           art:'あつあつピザ' },
+      { emoji:'📚', name:'まほうのほん',   art:'ふるいまほうのほん' },
+      { emoji:'🔮', name:'ふしぎなたま',   art:'ぴかぴかふしぎなたま' },
+      { emoji:'🎸', name:'ギター',         art:'もりもりひびくギター' },
+      { emoji:'⚡', name:'かみなり',       art:'ぴかっとかみなり' },
+    ],
+    weathers: [
+      { emoji:'☀️', name:'ぴかぴかおひさま', art:'まぶしいおひさま' },
+      { emoji:'🌧️', name:'どしゃぶりのあめ', art:'ざあざああめ' },
+      { emoji:'❄️', name:'もりもりのゆき',   art:'ふわふわゆき' },
+      { emoji:'🌈', name:'きれいなにじ',     art:'なないろのにじ' },
+      { emoji:'🌪️', name:'ぐるぐるたつまき', art:'すごいたつまき' },
+      { emoji:'🌙', name:'まんまるおつきさま', art:'しずかなまんまるつき' },
+    ],
+    feelings: [
+      { emoji:'😄', name:'うれしい',   art:'にこにこうれしい' },
+      { emoji:'😢', name:'かなしい',   art:'しくしくかなしい' },
+      { emoji:'😠', name:'おこった',   art:'ぷんぷんおこった' },
+      { emoji:'😨', name:'こわーい',   art:'ドキドキこわい' },
+      { emoji:'😍', name:'だいすき',   art:'はあとだいすき' },
+      { emoji:'🤣', name:'おかしい',   art:'げらげらおかしい' },
+    ],
+
+    endings: [
+      (c,p,o,w,f) => `${c.name}は ${o.name}を もって\n${w.name}のなかを とびはねました！\nみんなが みていて「すごーい！」とさけびました。\n${c.name}は ${p.name}いちばんの\nゆうめいじんに なりました。`,
+      (c,p,o,w,f) => `${c.name}は ${o.name}を ${p.name}に かくしました。\nところが ${w.name}が やってきて\nぜんぶ あきらかに なってしまいました！\n${c.name}は ${f.name} きもちで おおわらい。`,
+      (c,p,o,w,f) => `${w.name}が でてきたとき、${c.name}は\n${o.name}で ${f.name} ダンスを おどりはじめました。\n${p.name}じゅうの みんなが いっしょに おどって\nおおきな パーティーに なりました！`,
+      (c,p,o,w,f) => `${c.name}の ${o.name}が とつぜん しゃべりだしました。\n「${p.name}に たいへんなことが おきてる！」\n${c.name}は ${w.name}を くぐりぬけて\nみんなを すくいました。ヒーロー！`,
+      (c,p,o,w,f) => `${c.name}は ${f.name} きもちで ${o.name}を なでていました。\nすると ${w.name}とともに ふしぎな とびらが あらわれました。\n${p.name}とは ちがう べつのせかいへの とびらでした！`,
+      (c,p,o,w,f) => `${c.name}が ${o.name}を そらに なげたら\nなんと ${w.name}の なかで ${f.name}な うたが きこえました！\n${p.name}に すんでいた みんなが おどろいて\nしょうじょうを てわたしました。`,
+    ],
+
+    secretStories: {
+      // 🤖(2) + 🚀(5) + ⚡(5)
+      '2-5-5': (c,p,o,w,f) => `むかしむかし、${p.name}に ${c.name}がいました。\n${c.name}は ${o.name}をひとさしゆびに のせると\nあかるくひかりだしました！\n${w.name}とともに うちゅうじんが あらわれて\n「そのかみなりは うちゅうのかぎだ！」と いいました。\n${c.name}は ${p.name}の そとへ とびだして\nあたらしいほしを みつけました。\nそのほしの なまえは… あなたがつけて いいよ！\nめでたし めでたし 🌟`,
+      // 🧙(3) + ☁️(3) + 🔮(3)
+      '3-3-3': (c,p,o,w,f) => `むかしむかし、${p.name}に ${c.name}がいました。\n${c.name}は ${o.name}をのぞきました。\nすると ${w.name}が みえました！\n「これは うちゅうのひみつを しっている たまだ！」\n${c.name}は まほうを とえいしました。\nすると ${p.name}じゅうの すべてのものが\nながれるように うごきだしました。\nせかいは ずっと うつくしく なりました。\nめでたし めでたし 🌟`,
+      // 🦊(4) + 🌊(2) + 🎈(0)
+      '4-2-0': (c,p,o,w,f) => `むかしむかし、${p.name}に ${c.name}がいました。\n${c.name}は ${o.name}を もって およいでいました。\nふうせんが みずの なかで ひかりだして\n${w.name}の なかに とびだしました！\n${c.name}は ふうせんに つかまって\n${p.name}の うえの そらを とびました。\nみんなが みあげて「ありがとう！」と いいました。\nめでたし めでたし 🌟`,
+    },
+
+    storyTemplate: (c,p,o,w,f,ending) =>
+`むかしむかし、${p.name}に ${c.name}が いました。
+
+${c.name}は ${f.name} きもちで、
+${o.name}を もっていました。
+
+そのとき、${w.name}が あらわれました！
+
+${ending}
+
+めでたし めでたし 🌟`,
+
+    speechLang: 'ja-JP',
+  },
+
+  en: {
+    back: '← Pinda Lab',
+    topbarTitle: 'Story Dice',
+    brandTitle: 'Story Dice',
+    brandSub: 'Roll the dice and make a story!',
+    ageBadge: 'Ages 5–8',
+    introHint: '↓ Press the button and roll the dice!',
+    labels: ['Char.', 'Place', 'Thing', 'Wthr.', 'Feel'],
+    retapHint: ['Tap to\nreroll','Tap to\nreroll','Tap to\nreroll','Tap to\nreroll','Tap to\nreroll'],
+    rollBtn: '🎲 Roll the Dice!',
+    storyLabel: '✨ Your Story ✨',
+    readBtn: '🔊 Read Aloud',
+    readingBtn: '⏹ Stop',
+    share: 'Share on 𝕏',
+    again: 'Roll Again',
+    collectionLabel: 'Collection',
+    secretBanner: '✨ Secret Combo! Special story unlocked!',
+
+    chars: [
+      { emoji:'🧒', name:'a child',    art:'an energetic child' },
+      { emoji:'🐱', name:'a cat',      art:'a talking cat' },
+      { emoji:'🤖', name:'a robot',    art:'a mysterious robot' },
+      { emoji:'🧙', name:'a wizard',   art:'an old wizard' },
+      { emoji:'🦊', name:'a fox',      art:'a clever fox' },
+      { emoji:'👴', name:'a grandpa',  art:'a kind grandpa' },
+    ],
+    places: [
+      { emoji:'🏠', name:'a house',        art:'a small house' },
+      { emoji:'🌲', name:'a forest',       art:'a deep forest' },
+      { emoji:'🌊', name:'the sea floor',  art:'the quiet sea floor' },
+      { emoji:'☁️', name:'a cloud',        art:'a fluffy cloud' },
+      { emoji:'🍦', name:'Ice Cream Land', art:'sweet Ice Cream Land' },
+      { emoji:'🚀', name:'outer space',    art:'sparkling outer space' },
+    ],
+    objects: [
+      { emoji:'🎈', name:'a balloon',     art:'a big balloon' },
+      { emoji:'🍕', name:'a pizza',       art:'a hot pizza' },
+      { emoji:'📚', name:'a magic book',  art:'an old magic book' },
+      { emoji:'🔮', name:'a crystal ball',art:'a glowing crystal ball' },
+      { emoji:'🎸', name:'a guitar',      art:'a loud guitar' },
+      { emoji:'⚡', name:'lightning',     art:'a bolt of lightning' },
+    ],
+    weathers: [
+      { emoji:'☀️', name:'bright sunshine', art:'blazing sunshine' },
+      { emoji:'🌧️', name:'heavy rain',      art:'pouring rain' },
+      { emoji:'❄️', name:'heavy snow',      art:'fluffy snow' },
+      { emoji:'🌈', name:'a rainbow',       art:'a colorful rainbow' },
+      { emoji:'🌪️', name:'a tornado',       art:'a spinning tornado' },
+      { emoji:'🌙', name:'a full moon',     art:'a peaceful full moon' },
+    ],
+    feelings: [
+      { emoji:'😄', name:'happy',   art:'very happy' },
+      { emoji:'😢', name:'sad',     art:'a bit sad' },
+      { emoji:'😠', name:'angry',   art:'really angry' },
+      { emoji:'😨', name:'scared',  art:'really scared' },
+      { emoji:'😍', name:'loving',  art:'full of love' },
+      { emoji:'🤣', name:'silly',   art:'super silly' },
+    ],
+
+    endings: [
+      (c,p,o,w,f) => `${c.name} grabbed ${o.name} and bounced through ${w.name}!\nEveryone watched and shouted "Amazing!"\n${c.name} became the most famous hero in ${p.name}!`,
+      (c,p,o,w,f) => `${c.name} hid ${o.name} in ${p.name}.\nBut then ${w.name} arrived and revealed everything!\n${c.name} felt ${f.name} and burst out laughing.`,
+      (c,p,o,w,f) => `When ${w.name} arrived, ${c.name} started a ${f.name} dance with ${o.name}.\nEveryone in ${p.name} joined in,\nand it became the biggest party ever!`,
+      (c,p,o,w,f) => `Suddenly ${c.name}'s ${o.name} started talking!\n"Something's wrong in ${p.name}!"\n${c.name} raced through ${w.name} and saved everyone. Hero!`,
+      (c,p,o,w,f) => `${c.name} was feeling ${f.name}, petting ${o.name}.\nWith ${w.name}, a mysterious door appeared—\na door to a world beyond ${p.name}!`,
+      (c,p,o,w,f) => `${c.name} threw ${o.name} into the sky.\nA ${f.name} song rang out from within ${w.name}!\nEveryone in ${p.name} looked up in wonder\nand gave ${c.name} a golden trophy.`,
+    ],
+
+    secretStories: {
+      '2-5-5': (c,p,o,w,f) => `Once upon a time, ${c.name} lived in ${p.name}.\n${c.name} touched ${o.name} and it lit up!\nWith ${w.name}, an alien appeared:\n"That lightning is the key to the universe!"\n${c.name} zoomed out of ${p.name}\nand discovered a brand new star.\nYou can give the star a name!\nThe End 🌟`,
+      '3-3-3': (c,p,o,w,f) => `Once upon a time, ${c.name} lived in ${p.name}.\n${c.name} gazed into ${o.name}.\nThere was ${w.name} inside!\n"This crystal knows the secrets of the cosmos!"\n${c.name} cast a spell,\nand everything in ${p.name} began to move like magic.\nThe world became more beautiful forever.\nThe End 🌟`,
+      '4-2-0': (c,p,o,w,f) => `Once upon a time, ${c.name} lived in ${p.name}.\n${c.name} was swimming with ${o.name}.\nThe balloon lit up underwater\nand burst into ${w.name} above!\n${c.name} grabbed it and flew\nhigh above ${p.name}.\nEveryone cheered "Thank you!"\nThe End 🌟`,
+    },
+
+    storyTemplate: (c,p,o,w,f,ending) =>
+`Once upon a time, ${c.name} lived in ${p.name}.
+
+${c.name} was feeling ${f.name}
+and had ${o.name}.
+
+Suddenly, ${w.name} appeared!
+
+${ending}
+
+The End 🌟`,
+
+    speechLang: 'en-US',
+  },
+};
+
+/* ── STATE ── */
+let lang = 'ja';
+let rolled = false;
+let currentRoll = null;   // { ci, pi, oi, wi, fi }
+let speaking = false;
+let rollCount = 0;
+const MAX_DOTS = 8;
+const collected = new Set();
+
+/* ── HELPERS ── */
+const d = () => DATA[lang];
+const randIdx = arr => Math.floor(Math.random() * arr.length);
+
+function escRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/* ── RENDER STORY ── */
+function renderStory(roll) {
+  const { ci, pi, oi, wi, fi } = roll;
+  const t = d();
+  const c = t.chars[ci], p = t.places[pi], o = t.objects[oi], w = t.weathers[wi], f = t.feelings[fi];
+
+  // Check secret combo
+  const key = `${ci}-${pi}-${oi}`;
+  const isSecret = !!t.secretStories[key];
+
+  document.getElementById('secret-banner').textContent = t.secretBanner;
+  document.getElementById('secret-banner').classList.toggle('show', isSecret);
+
+  // Apply glow
+  for (let i = 0; i < 5; i++) {
+    const die = document.getElementById(`die-${i}`);
+    die.classList.remove('glow', 'secret-glow');
+    die.classList.add(isSecret && i < 3 ? 'secret-glow' : 'glow');
+  }
+
+  // Build story
+  let storyPlain;
+  if (isSecret) {
+    storyPlain = t.secretStories[key](c, p, o, w, f);
+  } else {
+    const endingFn = t.endings[randIdx(t.endings)];
+    const ending = endingFn(c, p, o, w, f);
+    storyPlain = t.storyTemplate(c, p, o, w, f, ending);
+  }
+
+  currentRoll._storyPlain = storyPlain;
+  currentRoll._isSecret = isSecret;
+
+  // Highlight
+  let html = storyPlain.replace(/\n/g, '<br>');
+  html = html.replace(new RegExp(escRe(c.name), 'g'), `<span class="hl">${c.name}</span>`);
+  html = html.replace(new RegExp(escRe(p.name), 'g'), `<span class="hl-place">${p.name}</span>`);
+  html = html.replace(new RegExp(escRe(o.name), 'g'), `<span class="hl-obj">${o.name}</span>`);
+
+  document.getElementById('story-emojis').textContent = `${c.emoji} ${p.emoji} ${o.emoji} ${w.emoji} ${f.emoji}`;
+  document.getElementById('story-text').innerHTML = html;
+  document.getElementById('story-label').textContent = t.storyLabel;
+}
+
+/* ── ROLL ANIMATION ── */
+function animateDie(idx, finalEmoji, delay) {
+  const die = document.getElementById(`die-${idx}`);
+  setTimeout(() => {
+    die.classList.remove('rolling', 'glow', 'secret-glow');
+    void die.offsetWidth;
+    die.classList.add('rolling');
+
+    const allEmoji = ['🎲','⭐','🌀','💫','✨','🎯','🎪','🎠','🎡','🌟'];
+    let n = 0;
+    const iv = setInterval(() => {
+      die.textContent = allEmoji[n % allEmoji.length];
+      n++;
+      if (n >= 9) {
+        clearInterval(iv);
+        die.textContent = finalEmoji;
+      }
+    }, 60);
+
+    die.addEventListener('animationend', () => die.classList.remove('rolling'), { once: true });
+  }, delay);
+}
+
+/* ── DO ROLL ── */
+function doRoll(keepIdx = null) {
+  stopSpeech();
+  const t = d();
+
+  if (!currentRoll) {
+    currentRoll = { ci: 0, pi: 0, oi: 0, wi: 0, fi: 0 };
+  }
+
+  const keys  = ['ci', 'pi', 'oi', 'wi', 'fi'];
+  const cats  = ['chars', 'places', 'objects', 'weathers', 'feelings'];
+
+  for (let i = 0; i < 5; i++) {
+    if (keepIdx !== null && i !== keepIdx) continue;
+    currentRoll[keys[i]] = randIdx(t[cats[i]]);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    if (keepIdx !== null && i !== keepIdx) continue;
+    const emoji = t[cats[i]][currentRoll[keys[i]]].emoji;
+    animateDie(i, emoji, i * 60);
+  }
+
+  const delay = (keepIdx !== null) ? 700 : 700;
+  setTimeout(() => {
+    renderStory(currentRoll);
+    document.getElementById('story-card').classList.add('show');
+    document.getElementById('actions').classList.add('show');
+    document.getElementById('read-btn').textContent = t.readBtn;
+    document.getElementById('read-btn').classList.remove('reading');
+
+    // Show retap hints
+    for (let i = 0; i < 5; i++) {
+      document.getElementById(`retap-${i}`).classList.add('show');
+    }
+
+    // Collection
+    rollCount++;
+    updateCollection();
+  }, delay);
+
+  if (!rolled) {
+    rolled = true;
+    document.getElementById('intro-hint').style.opacity = '0';
+    document.getElementById('intro-hint').style.transition = 'opacity 0.4s';
+  }
+}
+
+/* ── COLLECTION ── */
+function updateCollection() {
+  const key = `${currentRoll.ci}-${currentRoll.pi}-${currentRoll.oi}`;
+  collected.add(key);
+
+  const row = document.getElementById('collection-row');
+  row.classList.add('show');
+  document.getElementById('collection-label').textContent = d().collectionLabel + ` ${collected.size}/${MAX_DOTS}`;
+
+  const dotsEl = document.getElementById('dots');
+  dotsEl.innerHTML = '';
+  for (let i = 0; i < MAX_DOTS; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    const keys = [...collected];
+    if (i < keys.length) {
+      const isSecret = !!d().secretStories[keys[i]];
+      dot.classList.add(isSecret ? 'secret-filled' : 'filled');
+    }
+    dotsEl.appendChild(dot);
+  }
+}
+
+/* ── SPEECH ── */
+function stopSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  speaking = false;
+  document.getElementById('read-btn').textContent = d().readBtn;
+  document.getElementById('read-btn').classList.remove('reading');
+}
+
+function toggleSpeech() {
+  if (!currentRoll) return;
+  if (speaking) { stopSpeech(); return; }
+
+  const text = currentRoll._storyPlain;
+  if (!text || !('speechSynthesis' in window)) return;
+
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = d().speechLang;
+  utter.rate = 0.82;
+  utter.pitch = 1.1;
+  utter.onend = () => {
+    speaking = false;
+    document.getElementById('read-btn').textContent = d().readBtn;
+    document.getElementById('read-btn').classList.remove('reading');
+  };
+  utter.onerror = () => { speaking = false; };
+
+  window.speechSynthesis.speak(utter);
+  speaking = true;
+  document.getElementById('read-btn').textContent = d().readingBtn;
+  document.getElementById('read-btn').classList.add('reading');
+}
+
+/* ── SHARE ── */
+function share() {
+  if (!currentRoll) return;
+  const t = d();
+  const c = t.chars[currentRoll.ci];
+  const p = t.places[currentRoll.pi];
+  const emojis = `${c.emoji}${t.places[currentRoll.pi].emoji}${t.objects[currentRoll.oi].emoji}${t.weathers[currentRoll.wi].emoji}${t.feelings[currentRoll.fi].emoji}`;
+
+  const text = lang === 'ja'
+    ? `🎲 おはなしさいころ\n${emojis}\n${c.name}が ${p.name}でぼうけん！\n\nhttps://pndshch.github.io/ohanashi-saikoro/`
+    : `🎲 Story Dice\n${emojis}\n${c.name} goes on an adventure in ${p.name}!\n\nhttps://pndshch.github.io/ohanashi-saikoro/`;
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+/* ── LANG SWITCH ── */
+function applyLang() {
+  const t = d();
+  document.documentElement.lang = lang;
+  document.getElementById('back-link').textContent = t.back;
+  document.getElementById('topbar-title').textContent = t.topbarTitle;
+  document.getElementById('brand-title').textContent = t.brandTitle;
+  document.getElementById('brand-sub').textContent = t.brandSub;
+  document.getElementById('age-badge').textContent = t.ageBadge;
+  document.getElementById('intro-hint').textContent = t.introHint;
+  document.getElementById('roll-btn').textContent = t.rollBtn;
+  document.getElementById('share-btn').textContent = t.share;
+  document.getElementById('again-btn').textContent = t.again;
+  document.getElementById('read-btn').textContent = t.readBtn;
+
+  for (let i = 0; i < 5; i++) {
+    document.getElementById(`label-${i}`).textContent = t.labels[i];
+  }
+
+  // Sync dice emojis if already rolled
+  if (currentRoll) {
+    const keys  = ['ci', 'pi', 'oi', 'wi', 'fi'];
+    const cats  = ['chars', 'places', 'objects', 'weathers', 'feelings'];
+    for (let i = 0; i < 5; i++) {
+      document.getElementById(`die-${i}`).textContent = t[cats[i]][currentRoll[keys[i]]].emoji;
+    }
+    renderStory(currentRoll);
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+}
+
+/* ── EVENTS ── */
+document.getElementById('roll-btn').addEventListener('click', () => doRoll());
+document.getElementById('again-btn').addEventListener('click', () => doRoll());
+document.getElementById('share-btn').addEventListener('click', share);
+document.getElementById('read-btn').addEventListener('click', toggleSpeech);
+
+// Individual die retap
+for (let i = 0; i < 5; i++) {
+  document.getElementById(`die-${i}`).addEventListener('click', () => {
+    if (!currentRoll) return;
+    doRoll(i);
+  });
+}
+
+// Lang buttons
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (speaking) stopSpeech();
+    lang = btn.dataset.lang;
+    applyLang();
+  });
+});
+</script>
+</body>
+</html>
