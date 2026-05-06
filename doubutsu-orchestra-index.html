@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>どうぶつオーケストラ | Pinda Lab</title>
+<meta name="description" content="どうぶつを ならべて おんがくを つくろう！">
+<meta property="og:title" content="どうぶつオーケストラ">
+<meta property="og:description" content="どうぶつを ならべて おんがくを つくろう！4〜8さい むけ">
+<meta property="og:url" content="https://pndshch.github.io/doubutsu-orchestra/">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+body {
+  background: radial-gradient(ellipse at top, #12092b 0%, #0d1117 65%);
+  color: #e6edf3;
+  font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 10px 40px;
+  user-select: none;
+}
+
+.lang-switch {
+  position: fixed; top: 12px; right: 12px;
+  display: flex; gap: 2px;
+  background: rgba(22,27,34,0.95);
+  border: 1px solid #30363d;
+  border-radius: 8px; padding: 3px; z-index: 100;
+}
+.lang-btn {
+  background: transparent; border: none; color: #7d8590;
+  font-size: 11px; font-weight: 700; padding: 4px 9px;
+  border-radius: 5px; cursor: pointer;
+}
+.lang-btn.active { background: #7c3aed; color: #fff; }
+
+.topbar {
+  width: 100%; max-width: 580px;
+  display: flex; justify-content: space-between; align-items: center;
+  color: #6d7680; font-size: 12px; margin-bottom: 10px;
+}
+.topbar a { color: #6d7680; text-decoration: none; }
+
+.brand { text-align: center; margin-bottom: 18px; }
+.brand-title {
+  font-size: 26px; font-weight: 900;
+  background: linear-gradient(135deg, #c084fc, #60a5fa, #34d399);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  letter-spacing: -0.5px;
+}
+.brand-sub { color: #8b949e; font-size: 13px; margin-top: 5px; }
+.age-badge {
+  display: inline-block;
+  background: rgba(124,58,237,0.18);
+  border: 1px solid rgba(124,58,237,0.4);
+  color: #c084fc; font-size: 11px; font-weight: 700;
+  padding: 3px 10px; border-radius: 12px; margin-top: 7px;
+}
+
+/* ── Grid card ── */
+.grid-card {
+  width: 100%; max-width: 580px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 18px;
+  padding: 14px 12px 12px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.beat-row {
+  display: grid;
+  grid-template-columns: 52px repeat(8, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+  padding: 0 1px;
+}
+.beat-num {
+  text-align: center; font-size: 11px; color: #3d4451;
+  font-weight: 600; line-height: 1; padding-bottom: 2px;
+  transition: color 0.05s;
+}
+.beat-num.lit { color: #c084fc; }
+.beat-label-spacer { /* empty first cell */ }
+
+/* cursor bar above grid */
+.cursor-bar {
+  display: grid;
+  grid-template-columns: 52px repeat(8, 1fr);
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.cursor-pip {
+  height: 4px; border-radius: 2px;
+  background: transparent;
+  transition: background 0.05s;
+}
+.cursor-pip.lit { background: #c084fc; box-shadow: 0 0 8px #c084fc; }
+
+.animal-row {
+  display: grid;
+  grid-template-columns: 52px repeat(8, 1fr);
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.animal-row:last-child { margin-bottom: 0; }
+
+.animal-label {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; cursor: pointer;
+  border-radius: 10px;
+  padding: 3px 2px;
+  transition: transform 0.1s;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid transparent;
+}
+.animal-label:active { transform: scale(0.88); }
+.animal-label.lit { border-color: var(--row-color); background: color-mix(in srgb, var(--row-color) 15%, transparent); }
+.animal-emoji { font-size: 20px; line-height: 1.2; }
+.animal-name { font-size: 8px; color: #5d6470; font-weight: 600; letter-spacing: 0; }
+
+.cell {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: #1c2330;
+  border: 1.5px solid #272e3b;
+  cursor: pointer;
+  transition: background 0.08s, border-color 0.08s, transform 0.08s;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  min-height: 30px;
+  position: relative;
+}
+.cell:active { transform: scale(0.86); }
+
+/* on states */
+.row-0 .cell.on { background: #b91c1c; border-color: #fca5a5; }
+.row-1 .cell.on { background: #6d28d9; border-color: #c084fc; }
+.row-2 .cell.on { background: #166534; border-color: #86efac; }
+.row-3 .cell.on { background: #b45309; border-color: #fcd34d; }
+.row-4 .cell.on { background: #1d4ed8; border-color: #93c5fd; }
+
+/* cursor column highlight — dim overlay */
+.cell.col-lit { background: #232c3d; border-color: #3d4d60; }
+.row-0 .cell.on.col-lit { background: #dc2626; box-shadow: 0 0 14px #ef4444aa; transform: scale(0.92); }
+.row-1 .cell.on.col-lit { background: #7c3aed; box-shadow: 0 0 14px #a78bfaaa; transform: scale(0.92); }
+.row-2 .cell.on.col-lit { background: #16a34a; box-shadow: 0 0 14px #4ade80aa; transform: scale(0.92); }
+.row-3 .cell.on.col-lit { background: #d97706; box-shadow: 0 0 14px #fbbf24aa; transform: scale(0.92); }
+.row-4 .cell.on.col-lit { background: #2563eb; box-shadow: 0 0 14px #60a5faaa; transform: scale(0.92); }
+
+/* ── Controls ── */
+.tempo-row {
+  width: 100%; max-width: 580px;
+  display: flex; align-items: center; gap: 8px;
+  justify-content: center; margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.tempo-label { color: #8b949e; font-size: 12px; }
+.tempo-btn {
+  padding: 5px 13px;
+  border: 1.5px solid #30363d;
+  border-radius: 8px; background: transparent;
+  color: #8b949e; font-size: 12px; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  transition: border-color 0.1s, color 0.1s, background 0.1s;
+}
+.tempo-btn.active { border-color: #7c3aed; color: #c084fc; background: rgba(124,58,237,0.15); }
+
+.btn-row {
+  width: 100%; max-width: 580px;
+  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.btn {
+  padding: 11px 18px; border: none; border-radius: 11px;
+  font-size: 14px; font-weight: 800; font-family: inherit;
+  cursor: pointer; color: #fff;
+  transition: transform 0.1s, filter 0.1s;
+  min-width: 80px;
+}
+.btn:active { transform: scale(0.94); filter: brightness(0.9); }
+.btn-play  { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
+.btn-play.playing { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.btn-random { background: linear-gradient(135deg, #0d9488, #0891b2); }
+.btn-clear  { background: #30363d; }
+.btn-share  { background: linear-gradient(135deg, #1d9bf0, #1a8cd8); }
+
+/* preset buttons */
+.preset-row {
+  width: 100%; max-width: 580px;
+  display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.preset-btn {
+  padding: 5px 12px; border: 1.5px solid #30363d;
+  border-radius: 8px; background: transparent;
+  color: #8b949e; font-size: 11px; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  transition: border-color 0.1s, color 0.1s;
+}
+.preset-btn:hover { border-color: #7c3aed; color: #c084fc; }
+
+.footer { color: #6d7680; font-size: 11px; text-align: center; margin-top: 6px; }
+.footer a { color: #6d7680; text-decoration: none; }
+
+/* bounce animation on animal label */
+@keyframes aniBounce {
+  0%   { transform: scale(1) translateY(0); }
+  40%  { transform: scale(1.25) translateY(-4px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.animal-label.bounce { animation: aniBounce 0.22s ease; }
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn" data-lang="ja">JP</button>
+  <button class="lang-btn" data-lang="en">EN</button>
+</div>
+
+<div class="topbar">
+  <a href="https://pndshch.github.io/" data-i18n="back">← Pinda Lab</a>
+  <span data-i18n="title">どうぶつオーケストラ</span>
+</div>
+
+<div class="brand">
+  <div class="brand-title" data-i18n="title">どうぶつオーケストラ</div>
+  <div class="brand-sub" data-i18n="sub">どうぶつを ならべて おんがくを つくろう！</div>
+  <div class="age-badge" data-i18n="age">🎵 4〜8さい むけ</div>
+</div>
+
+<div class="grid-card">
+  <div class="beat-row" id="beatRow">
+    <div></div><!-- spacer -->
+  </div>
+  <div class="cursor-bar" id="cursorBar">
+    <div></div><!-- spacer -->
+  </div>
+  <div id="gridEl"></div>
+</div>
+
+<div class="tempo-row">
+  <span class="tempo-label" data-i18n="tempoLabel">はやさ：</span>
+  <button class="tempo-btn" data-bpm="65"  data-i18n="slow">ゆっくり</button>
+  <button class="tempo-btn active" data-bpm="105" data-i18n="mid">ふつう</button>
+  <button class="tempo-btn" data-bpm="155" data-i18n="fast">はやい</button>
+</div>
+
+<div class="btn-row">
+  <button class="btn btn-play"   id="playBtn"   data-i18n="play">▶ えんそう</button>
+  <button class="btn btn-random" id="randomBtn" data-i18n="random">🎲 おまかせ</button>
+  <button class="btn btn-clear"  id="clearBtn"  data-i18n="clear">🗑 クリア</button>
+  <button class="btn btn-share"  id="shareBtn"  data-i18n="share">𝕏 シェア</button>
+</div>
+
+<div class="preset-row" id="presetRow">
+  <!-- filled by JS -->
+</div>
+
+<div class="footer"><p><a href="https://pndshch.github.io/">© Pinda Lab</a> · <a href="https://www.buymeacoffee.com/pndshch" target="_blank">☕</a></p></div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════
+   i18n
+══════════════════════════════════════════ */
+const I18N = {
+  ja: {
+    title: 'どうぶつオーケストラ',
+    sub: 'どうぶつを ならべて おんがくを つくろう！',
+    age: '🎵 4〜8さい むけ',
+    back: '← Pinda Lab',
+    tempoLabel: 'はやさ：',
+    slow: 'ゆっくり', mid: 'ふつう', fast: 'はやい',
+    play: '▶ えんそう', stop: '■ とめる',
+    random: '🎲 おまかせ', clear: '🗑 クリア', share: '𝕏 シェア',
+    animals:     ['🥁','🐘','🐸','🐱','🐦'],
+    animalNames: ['ドラム','ぞう','かえる','ねこ','とり'],
+    presets: ['ビート1','ビート2','ふしぎ','ゆうやけ'],
+    shareText: 'どうぶつオーケストラで おんがくを つくったよ！🎵',
+  },
+  en: {
+    title: 'Animal Orchestra',
+    sub: 'Place animals to make music!',
+    age: '🎵 Ages 4–8',
+    back: '← Pinda Lab',
+    tempoLabel: 'Tempo: ',
+    slow: 'Slow', mid: 'Medium', fast: 'Fast',
+    play: '▶ Play', stop: '■ Stop',
+    random: '🎲 Random', clear: '🗑 Clear', share: '𝕏 Share',
+    animals:     ['🥁','🐘','🐸','🐱','🐦'],
+    animalNames: ['Drum','Elephant','Frog','Cat','Bird'],
+    presets: ['Beat 1','Beat 2','Mystery','Sunset'],
+    shareText: 'I made music with Animal Orchestra! 🎵',
+  },
+};
+
+let lang = 'ja';
+const t = k => (I18N[lang] || I18N.ja)[k] ?? k;
+
+function applyLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = t(el.dataset.i18n);
+    if (typeof v === 'string') el.textContent = v;
+  });
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+  document.title = t('title') + ' | Pinda Lab';
+  document.querySelectorAll('.animal-name').forEach((el, i) => { el.textContent = t('animalNames')[i] || ''; });
+  document.querySelectorAll('.animal-emoji').forEach((el, i) => { el.textContent = t('animals')[i] || ''; });
+  // rebuild preset labels
+  document.querySelectorAll('.preset-btn').forEach((btn, i) => { btn.textContent = t('presets')[i] || ''; });
+  document.getElementById('playBtn').textContent = isPlaying ? t('stop') : t('play');
+  try { localStorage.setItem('pl-lang', l); } catch {}
+}
+
+document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+
+/* ══════════════════════════════════════════
+   Grid state
+══════════════════════════════════════════ */
+const ROWS = 5, COLS = 8;
+const ROW_COLORS = ['#ef4444','#a78bfa','#4ade80','#fbbf24','#60a5fa'];
+// grid[r][c] = boolean
+const grid = Array.from({length: ROWS}, () => new Array(COLS).fill(false));
+// DOM cell references
+const cells = Array.from({length: ROWS}, () => new Array(COLS).fill(null));
+
+/* Build beat-header row */
+const beatRow = document.getElementById('beatRow');
+const beatNums = [];
+for (let c = 0; c < COLS; c++) {
+  const d = document.createElement('div');
+  d.className = 'beat-num'; d.textContent = c + 1;
+  beatRow.appendChild(d);
+  beatNums.push(d);
+}
+
+/* Build cursor bar */
+const cursorBar = document.getElementById('cursorBar');
+const cursorPips = [];
+for (let c = 0; c < COLS; c++) {
+  const p = document.createElement('div');
+  p.className = 'cursor-pip';
+  cursorBar.appendChild(p);
+  cursorPips.push(p);
+}
+
+/* Build grid rows */
+const gridEl = document.getElementById('gridEl');
+for (let r = 0; r < ROWS; r++) {
+  const row = document.createElement('div');
+  row.className = `animal-row row-${r}`;
+  row.style.setProperty('--row-color', ROW_COLORS[r]);
+
+  const label = document.createElement('div');
+  label.className = 'animal-label';
+  label.style.setProperty('--row-color', ROW_COLORS[r]);
+  label.innerHTML = `<span class="animal-emoji">${t('animals')[r]}</span><span class="animal-name">${t('animalNames')[r]}</span>`;
+  label.addEventListener('pointerdown', e => { e.stopPropagation(); triggerPreview(r); });
+  row.appendChild(label);
+
+  for (let c = 0; c < COLS; c++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.r = r; cell.dataset.c = c;
+    cells[r][c] = cell;
+    row.appendChild(cell);
+  }
+  gridEl.appendChild(row);
+}
+
+/* ── Drag-to-paint ── */
+let dragOn = false, dragState = false;
+
+gridEl.addEventListener('pointerdown', e => {
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  e.preventDefault();
+  dragOn = true;
+  const r = +cell.dataset.r, c = +cell.dataset.c;
+  dragState = !grid[r][c];
+  setCell(r, c, dragState);
+});
+gridEl.addEventListener('pointermove', e => {
+  if (!dragOn) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = el?.closest?.('.cell');
+  if (!cell) return;
+  const r = +cell.dataset.r, c = +cell.dataset.c;
+  if (grid[r][c] !== dragState) setCell(r, c, dragState);
+});
+document.addEventListener('pointerup', () => { dragOn = false; });
+
+function setCell(r, c, on) {
+  grid[r][c] = on;
+  cells[r][c].classList.toggle('on', on);
+  cells[r][c].textContent = on ? t('animals')[r] : '';
+  if (on) triggerPreview(r, true);
+}
+
+/* ══════════════════════════════════════════
+   Web Audio synthesis
+══════════════════════════════════════════ */
+let audioCtx = null;
+function ctx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+/* Shared limiter so nothing clips */
+let limiter = null;
+function dest() {
+  const c = ctx();
+  if (!limiter) {
+    limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 3;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.1;
+    limiter.connect(c.destination);
+  }
+  return limiter;
+}
+
+function playDrum(t0) {           /* kick + hi-hat transient */
+  const c = ctx();
+  const kick = c.createOscillator();
+  const kGain = c.createGain();
+  kick.frequency.setValueAtTime(180, t0);
+  kick.frequency.exponentialRampToValueAtTime(40, t0 + 0.18);
+  kGain.gain.setValueAtTime(1.1, t0);
+  kGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.38);
+  kick.connect(kGain); kGain.connect(dest());
+  kick.start(t0); kick.stop(t0 + 0.4);
+
+  const buf = c.createBuffer(1, c.sampleRate * 0.06, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ns = c.createBufferSource(); ns.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 5000;
+  const ng = c.createGain();
+  ng.gain.setValueAtTime(0.25, t0); ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
+  ns.connect(f); f.connect(ng); ng.connect(dest());
+  ns.start(t0);
+}
+
+function playElephant(t0) {       /* low bass note C3 = 131 Hz */
+  const c = ctx();
+  const osc = c.createOscillator(); osc.type = 'sawtooth';
+  const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 500;
+  const gain = c.createGain();
+  osc.frequency.setValueAtTime(131, t0);
+  gain.gain.setValueAtTime(0.75, t0);
+  gain.gain.setValueAtTime(0.75, t0 + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+  osc.connect(filt); filt.connect(gain); gain.connect(dest());
+  osc.start(t0); osc.stop(t0 + 0.6);
+}
+
+function playFrog(t0) {           /* pluck E3 = 165 Hz */
+  const c = ctx();
+  const osc = c.createOscillator(); osc.type = 'sine';
+  const gain = c.createGain();
+  osc.frequency.setValueAtTime(165, t0);
+  osc.frequency.setValueAtTime(145, t0 + 0.03);
+  gain.gain.setValueAtTime(0.8, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+  osc.connect(gain); gain.connect(dest());
+  osc.start(t0); osc.stop(t0 + 0.25);
+}
+
+function playCat(t0) {            /* meow A3 = 220 Hz with bend */
+  const c = ctx();
+  const osc = c.createOscillator(); osc.type = 'sine';
+  const gain = c.createGain();
+  osc.frequency.setValueAtTime(220, t0);
+  osc.frequency.linearRampToValueAtTime(270, t0 + 0.07);
+  osc.frequency.exponentialRampToValueAtTime(210, t0 + 0.38);
+  gain.gain.setValueAtTime(0.7, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+  osc.connect(gain); gain.connect(dest());
+  osc.start(t0); osc.stop(t0 + 0.45);
+}
+
+function playBird(t0) {           /* trill C5 = 523 Hz */
+  const c = ctx();
+  const osc = c.createOscillator(); osc.type = 'sine';
+  const gain = c.createGain();
+  osc.frequency.setValueAtTime(1047, t0);
+  osc.frequency.setValueAtTime(784,  t0 + 0.05);
+  osc.frequency.setValueAtTime(1047, t0 + 0.10);
+  osc.frequency.setValueAtTime(784,  t0 + 0.14);
+  gain.gain.setValueAtTime(0.5, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.20);
+  osc.connect(gain); gain.connect(dest());
+  osc.start(t0); osc.stop(t0 + 0.22);
+}
+
+const SOUNDS = [playDrum, playElephant, playFrog, playCat, playBird];
+
+/* preview on tap (debounced per row) */
+const previewLast = new Array(ROWS).fill(0);
+function triggerPreview(r, quiet = false) {
+  const now = performance.now();
+  if (now - previewLast[r] < 80) return;
+  previewLast[r] = now;
+  if (!quiet) SOUNDS[r](ctx().currentTime);
+  const label = gridEl.querySelectorAll('.animal-label')[r];
+  if (label) {
+    label.classList.remove('bounce');
+    void label.offsetWidth;
+    label.classList.add('bounce');
+    label.classList.add('lit');
+    setTimeout(() => label.classList.remove('lit'), 200);
+  }
+}
+
+/* ══════════════════════════════════════════
+   Playback engine
+══════════════════════════════════════════ */
+let isPlaying = false;
+let bpm = 105;
+let curCol = -1;
+let ticker = null;
+
+const beatMs = () => (60 / bpm) * 500; /* 8th-note in ms */
+
+function stepForward() {
+  const prev = curCol;
+  curCol = (curCol + 1) % COLS;
+
+  /* cursor pips */
+  if (prev >= 0) cursorPips[prev].classList.remove('lit');
+  cursorPips[curCol].classList.add('lit');
+  beatNums[curCol].classList.add('lit');
+  if (prev >= 0) beatNums[prev].classList.remove('lit');
+
+  /* cell highlights */
+  for (let r = 0; r < ROWS; r++) {
+    if (prev >= 0) cells[r][prev].classList.remove('col-lit');
+    cells[r][curCol].classList.add('col-lit');
+  }
+
+  const now = ctx().currentTime;
+  for (let r = 0; r < ROWS; r++) {
+    if (grid[r][curCol]) {
+      SOUNDS[r](now);
+      triggerPreview(r, true);
+    }
+  }
+}
+
+function startPlay() {
+  isPlaying = true;
+  curCol = -1;
+  document.getElementById('playBtn').textContent = t('stop');
+  document.getElementById('playBtn').classList.add('playing');
+  stepForward();
+  ticker = setInterval(stepForward, beatMs());
+}
+
+function stopPlay() {
+  isPlaying = false;
+  clearInterval(ticker); ticker = null;
+  document.getElementById('playBtn').textContent = t('play');
+  document.getElementById('playBtn').classList.remove('playing');
+  if (curCol >= 0) {
+    cursorPips[curCol].classList.remove('lit');
+    beatNums[curCol].classList.remove('lit');
+    for (let r = 0; r < ROWS; r++) cells[r][curCol].classList.remove('col-lit');
+  }
+  curCol = -1;
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (isPlaying) stopPlay(); else startPlay();
+});
+
+/* ── Tempo ── */
+document.querySelectorAll('.tempo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tempo-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    bpm = parseInt(btn.dataset.bpm);
+    if (isPlaying) { clearInterval(ticker); ticker = setInterval(stepForward, beatMs()); }
+  });
+});
+
+/* ── Clear ── */
+document.getElementById('clearBtn').addEventListener('click', () => {
+  stopPlay();
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) setCell(r, c, false);
+});
+
+/* ── Random ── */
+document.getElementById('randomBtn').addEventListener('click', () => {
+  stopPlay();
+  const density = [0.5, 0.3, 0.35, 0.3, 0.25];
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) setCell(r, c, Math.random() < density[r]);
+  startPlay();
+});
+
+/* ── Share ── */
+document.getElementById('shareBtn').addEventListener('click', () => {
+  const url = 'https://pndshch.github.io/doubutsu-orchestra/';
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(t('shareText')) + '&url=' + encodeURIComponent(url), '_blank', 'noopener');
+});
+
+/* ══════════════════════════════════════════
+   Presets
+══════════════════════════════════════════ */
+const PRESETS = [
+  /* Beat 1 — simple 4/4 kick+bass+melody */
+  [
+    [1,0,0,0,1,0,0,0], /* drum */
+    [1,0,0,0,0,0,1,0], /* elephant */
+    [0,0,1,0,0,0,1,0], /* frog */
+    [0,1,0,1,0,1,0,1], /* cat */
+    [0,0,0,1,0,0,0,1], /* bird */
+  ],
+  /* Beat 2 — syncopated */
+  [
+    [1,0,1,0,0,1,0,1],
+    [1,0,0,1,0,0,0,0],
+    [0,1,0,0,1,0,1,0],
+    [1,0,1,0,1,0,0,1],
+    [0,0,0,1,0,1,0,0],
+  ],
+  /* Mystery — sparse */
+  [
+    [1,0,0,0,0,0,1,0],
+    [0,0,1,0,0,0,0,1],
+    [0,1,0,0,1,0,0,0],
+    [0,0,0,1,0,0,1,0],
+    [1,0,0,0,0,1,0,0],
+  ],
+  /* Sunset — gentle */
+  [
+    [1,0,0,0,1,0,0,0],
+    [1,0,1,0,0,0,1,0],
+    [0,1,0,1,0,1,0,1],
+    [0,0,1,0,0,0,1,0],
+    [1,0,0,1,1,0,0,1],
+  ],
+];
+
+const presetRow = document.getElementById('presetRow');
+PRESETS.forEach((preset, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn';
+  btn.textContent = (I18N.ja.presets)[i];
+  btn.addEventListener('click', () => {
+    stopPlay();
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) setCell(r, c, !!preset[r][c]);
+    startPlay();
+  });
+  presetRow.appendChild(btn);
+});
+
+/* ══════════════════════════════════════════
+   Init
+══════════════════════════════════════════ */
+let initLang;
+try { initLang = localStorage.getItem('pl-lang'); } catch {}
+if (!initLang) {
+  const nav = (navigator.language || 'ja').toLowerCase();
+  initLang = nav.startsWith('ja') ? 'ja' : 'en';
+}
+applyLang(initLang);
+</script>
+</body>
+</html>
