@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>こころのてんき | Pinda Lab</title>
+<meta name="description" content="きょうのきもちをおそらであらわそう。5〜8さいむけ感情きろくアプリ。">
+<meta property="og:title" content="こころのてんき — Heart Weather">
+<meta property="og:description" content="Express your feelings through the sky! For ages 5–8.">
+<meta property="og:url" content="https://pndshch.github.io/unchi-uranai/kokoro-no-tenki/">
+<style>
+*, *::before, *::after {
+  margin: 0; padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', 'M PLUS Rounded 1c', system-ui, sans-serif;
+  user-select: none;
+}
+
+/* ── Sky ── */
+#sky {
+  position: fixed; inset: 0;
+  transition: background 1.3s ease;
+}
+#sky.ok      { background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 40%, #7dd3fc 75%, #e0f2fe 100%); }
+#sky.sunny   { background: linear-gradient(180deg, #f97316 0%, #fbbf24 35%, #fde68a 70%, #fef9c3 100%); }
+#sky.sad     { background: linear-gradient(180deg, #0f172a 0%, #1e3a5f 45%, #1e40af 100%); }
+#sky.angry   { background: linear-gradient(180deg, #0c0014 0%, #3b0764 45%, #6d28d9 100%); }
+#sky.excited { background: linear-gradient(180deg, #065f46 0%, #0369a1 30%, #1d4ed8 65%, #6d28d9 100%); }
+#sky.night   { background: linear-gradient(180deg, #020617 0%, #0f172a 40%, #1e1b4b 80%, #312e81 100%); }
+
+/* ── Sun ── */
+#sun {
+  position: fixed;
+  width: 76px; height: 76px;
+  border-radius: 50%;
+  top: 56px; left: 50%; transform: translateX(-50%);
+  background: radial-gradient(circle, #fef08a 30%, #fbbf24 70%, #f97316 100%);
+  box-shadow: 0 0 28px 14px rgba(251,191,36,.5), 0 0 70px 35px rgba(249,115,22,.22);
+  transition: opacity 1s, transform 1s;
+  pointer-events: none;
+}
+#sun.hidden { opacity: 0; transform: translateX(-50%) translateY(-50px); }
+#sun.dim    { opacity: 0.45; }
+
+/* ── Moon ── */
+#moon {
+  position: fixed;
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  top: 48px; right: 52px;
+  background: radial-gradient(circle at 38% 38%, #fef9c3, #fde68a 60%, #fbbf24);
+  box-shadow: 0 0 22px 8px rgba(253,230,138,.35), inset -10px -4px 0 rgba(0,0,0,.15);
+  transition: opacity 1s;
+  opacity: 0;
+  pointer-events: none;
+}
+#moon.show { opacity: 1; }
+
+/* ── Rainbow ── */
+#rainbow {
+  position: fixed;
+  width: 200%; height: 200%;
+  bottom: -142%; left: -50%;
+  border-radius: 50%;
+  border: 20px solid transparent;
+  border-top-color: rgba(239,68,68,.45);
+  box-shadow:
+    0 0 0 20px rgba(249,115,22,.38),
+    0 0 0 40px rgba(250,204,21,.38),
+    0 0 0 60px rgba(74,222,128,.38),
+    0 0 0 80px rgba(56,189,248,.38),
+    0 0 0 100px rgba(167,139,250,.38);
+  transition: opacity 1s;
+  opacity: 0;
+  pointer-events: none;
+}
+#rainbow.show { opacity: 1; }
+
+/* ── Particles ── */
+#particles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+
+.raindrop {
+  position: absolute; top: -22px;
+  width: 2px; height: 16px;
+  background: rgba(147,210,255,.72);
+  border-radius: 2px;
+  animation: fall linear infinite;
+}
+@keyframes fall { to { transform: translateY(calc(100vh + 40px)); } }
+
+.star-dot {
+  position: absolute;
+  background: #fff; border-radius: 50%;
+  animation: twinkle ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,100% { opacity: .12; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.5); }
+}
+
+.sparkle {
+  position: absolute; border-radius: 50%;
+  animation: sparkanim ease-in-out infinite;
+}
+@keyframes sparkanim {
+  0%,100% { opacity: .18; transform: scale(1) rotate(0deg); }
+  50%      { opacity: 1;   transform: scale(1.35) rotate(180deg); }
+}
+
+/* ── Lightning ── */
+#lightning {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  transition: background 0.04s;
+}
+
+/* ── UI overlay ── */
+#ui {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center;
+  z-index: 10;
+}
+
+/* ── Lang switch ── */
+.lang-switch {
+  position: fixed; top: 12px; right: 12px;
+  display: flex; gap: 2px;
+  background: rgba(0,0,0,.25);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 8px; padding: 3px;
+  z-index: 100;
+  backdrop-filter: blur(4px);
+}
+.lang-btn {
+  background: transparent; border: none;
+  color: rgba(255,255,255,.65);
+  font-size: 11px; font-weight: 600;
+  padding: 4px 8px; border-radius: 5px;
+  cursor: pointer; font-family: inherit;
+}
+.lang-btn.active { background: rgba(255,255,255,.28); color: #fff; }
+
+/* ── Topbar ── */
+.topbar {
+  width: 100%; max-width: 500px;
+  padding: 10px 16px 0;
+  display: flex; justify-content: space-between;
+  color: rgba(255,255,255,.7); font-size: 12px;
+  flex-shrink: 0;
+}
+.topbar a { color: rgba(255,255,255,.7); text-decoration: none; }
+
+/* ── Select screen ── */
+#screen-select {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 0 20px;
+  width: 100%; max-width: 500px;
+  margin: 0 auto;
+}
+
+.select-q {
+  font-size: clamp(20px, 5.5vw, 28px);
+  font-weight: 800; color: #fff;
+  text-shadow: 0 2px 16px rgba(0,0,0,.35);
+  text-align: center; margin-bottom: 7px;
+  line-height: 1.35;
+}
+.select-hint {
+  font-size: 14px; color: rgba(255,255,255,.8);
+  text-align: center; margin-bottom: 30px;
+}
+
+.weather-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 12px; width: 100%; max-width: 318px;
+}
+.weather-btn {
+  aspect-ratio: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+  background: rgba(255,255,255,.18);
+  border: 2px solid rgba(255,255,255,.28);
+  border-radius: 22px; cursor: pointer; padding: 8px;
+  transition: transform .13s, background .18s, border-color .18s, box-shadow .18s;
+}
+.weather-btn:hover, .weather-btn:focus-visible {
+  background: rgba(255,255,255,.32);
+  border-color: rgba(255,255,255,.55);
+  box-shadow: 0 0 22px rgba(255,255,255,.22);
+  transform: scale(1.07);
+  outline: none;
+}
+.weather-btn:active { transform: scale(.93); }
+.w-icon  { font-size: clamp(28px, 8.5vw, 40px); line-height: 1; }
+.w-label {
+  font-size: clamp(9px, 2.6vw, 11px);
+  font-weight: 700; color: #fff;
+  text-align: center; line-height: 1.3;
+}
+
+/* ── Result screen ── */
+#screen-result {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 16px 0;
+  width: 100%; max-width: 480px;
+  margin: 0 auto;
+  display: none;
+  overflow-y: auto;
+}
+#screen-result.show {
+  display: flex;
+  animation: fadeIn .42s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.result-main {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 8px 0;
+  min-height: 0;
+}
+.result-icon {
+  font-size: clamp(60px, 17vw, 86px);
+  line-height: 1;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+.result-name    { font-size: clamp(19px, 5.5vw, 25px); font-weight: 800; color: #fff; margin-top: 10px; text-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.result-emotion { font-size: 13px; color: rgba(255,255,255,.8); margin-top: 3px; }
+
+/* ── Message card ── */
+.msg-card {
+  background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 18px;
+  padding: 16px 18px;
+  width: 100%; margin: 12px 0 8px;
+  backdrop-filter: blur(6px);
+}
+.msg-text { font-size: clamp(13px, 3.6vw, 15px); color: #fff; text-align: center; line-height: 1.78; font-weight: 600; }
+.msg-activity { font-size: 12px; color: rgba(255,255,255,.82); text-align: center; margin-top: 8px; line-height: 1.65; }
+
+/* ── Breathing guide ── */
+.breathe-wrap {
+  display: flex; flex-direction: column;
+  align-items: center; margin-top: 12px;
+  display: none;
+}
+.breathe-circle {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.3);
+  border: 2px solid rgba(255,255,255,.6);
+  animation: breathe 4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { transform: scale(1);    opacity: .45; box-shadow: none; }
+  50%      { transform: scale(1.5); opacity: 1;   box-shadow: 0 0 14px rgba(255,255,255,.4); }
+}
+.breathe-label {
+  font-size: 11px; color: rgba(255,255,255,.72);
+  margin-top: 5px; letter-spacing: .5px;
+  min-height: 16px;
+}
+
+/* ── Diary ── */
+.diary-label { font-size: 11px; color: rgba(255,255,255,.52); text-align: center; margin-bottom: 5px; }
+.diary-strip { display: flex; gap: 4px; justify-content: center; width: 100%; margin-bottom: 6px; }
+.diary-day   { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; max-width: 44px; }
+.diary-icon  { font-size: 18px; line-height: 1; min-height: 21px; }
+.diary-date  { font-size: 9px; color: rgba(255,255,255,.42); }
+.diary-day.today .diary-date  { color: rgba(255,255,255,.92); font-weight: 700; }
+.diary-day.today .diary-icon  { filter: drop-shadow(0 0 5px rgba(255,255,255,.7)); }
+
+/* ── Action buttons ── */
+.actions { display: flex; gap: 10px; width: 100%; margin: 6px 0 10px; }
+.btn {
+  flex: 1; padding: 12px 8px;
+  border: none; border-radius: 12px;
+  font-size: 13px; font-weight: 700;
+  font-family: inherit; cursor: pointer; color: #fff;
+  transition: transform .12s;
+}
+.btn:active { transform: scale(.96); }
+.btn-again { background: rgba(255,255,255,.2);  border: 1px solid rgba(255,255,255,.35); }
+.btn-share { background: rgba(0,0,0,.32);        border: 1px solid rgba(255,255,255,.18); }
+
+.footer { color: rgba(255,255,255,.32); font-size: 11px; text-align: center; padding-bottom: 10px; flex-shrink: 0; }
+.footer a { color: rgba(255,255,255,.32); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- Sky elements -->
+<div id="sky" class="ok"></div>
+<div id="sun"></div>
+<div id="moon"></div>
+<div id="rainbow"></div>
+<div id="particles"></div>
+<div id="lightning"></div>
+
+<div class="lang-switch">
+  <button class="lang-btn" data-lang="ja">JP</button>
+  <button class="lang-btn" data-lang="en">EN</button>
+</div>
+
+<div id="ui">
+  <div class="topbar">
+    <a href="https://pndshch.github.io/" id="back-link">← Pinda Lab</a>
+    <span id="title-text">こころのてんき</span>
+  </div>
+
+  <!-- SELECT SCREEN -->
+  <div id="screen-select">
+    <div class="select-q"  id="select-q">きょうの こころのてんきは？</div>
+    <div class="select-hint" id="select-hint">いまのきもちを えらんでね</div>
+    <div class="weather-grid">
+      <button class="weather-btn" data-weather="sunny">
+        <span class="w-icon">☀️</span>
+        <span class="w-label" id="lbl-sunny">はれ</span>
+      </button>
+      <button class="weather-btn" data-weather="ok">
+        <span class="w-icon">🌤️</span>
+        <span class="w-label" id="lbl-ok">くもりのちはれ</span>
+      </button>
+      <button class="weather-btn" data-weather="sad">
+        <span class="w-icon">🌧️</span>
+        <span class="w-label" id="lbl-sad">あめ</span>
+      </button>
+      <button class="weather-btn" data-weather="angry">
+        <span class="w-icon">⛈️</span>
+        <span class="w-label" id="lbl-angry">かみなり</span>
+      </button>
+      <button class="weather-btn" data-weather="excited">
+        <span class="w-icon">🌈</span>
+        <span class="w-label" id="lbl-excited">にじ</span>
+      </button>
+      <button class="weather-btn" data-weather="night">
+        <span class="w-icon">🌙</span>
+        <span class="w-label" id="lbl-night">つき</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="screen-result">
+    <div class="result-main">
+      <div class="result-icon" id="result-icon">☀️</div>
+      <div class="result-name"    id="result-name">はれ</div>
+      <div class="result-emotion" id="result-emotion">うれしい・たのしい</div>
+    </div>
+
+    <div class="msg-card">
+      <div class="msg-text"     id="result-msg">—</div>
+      <div class="msg-activity" id="result-act">—</div>
+      <div class="breathe-wrap" id="breathe-wrap">
+        <div class="breathe-circle"></div>
+        <div class="breathe-label" id="breathe-label">すー…</div>
+      </div>
+    </div>
+
+    <div class="diary-label" id="diary-label">こんしゅうのこころのてんき</div>
+    <div class="diary-strip" id="diary-strip"></div>
+
+    <div class="actions">
+      <button class="btn btn-again" id="btn-again">もういちど</button>
+      <button class="btn btn-share" id="btn-share">𝕏 にシェア</button>
+    </div>
+    <div class="footer"><a href="https://pndshch.github.io/">© Pinda Lab</a></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ─── Data ──────────────────────────────────────────────────────── */
+const W = {
+  sunny: {
+    icon: '☀️',
+    ja: {
+      name: 'はれ', emotion: 'うれしい・たのしい',
+      msgs: ['なんか いいことが おきそうな きがする！', 'きょうの きみは ほんとうに かがやいているよ！', 'その えがお、みんなを しあわせにするよ。'],
+      acts: ['すきな人に にっこり してみよう 😊', 'そとで ひなたぼっこしながら あそぼう！', 'だいすきな うたを うたってみよう 🎵'],
+      breathe: false,
+    },
+    en: {
+      name: 'Sunny', emotion: 'Happy & Joyful',
+      msgs: ['Something great might happen today!', "You're shining so brightly!", 'Your smile makes everyone happy.'],
+      acts: ['Smile at someone you care about 😊', 'Play outside and enjoy the sunshine!', 'Sing your favorite song out loud 🎵'],
+      breathe: false,
+    },
+  },
+  ok: {
+    icon: '🌤️',
+    ja: {
+      name: 'くもりのちはれ', emotion: 'まあまあかな',
+      msgs: ['ぼちぼち いい日に なりそう！', 'ゆっくりで だいじょうぶ。じぶんのペースでね。', 'くもりのあとは かならず はれるよ。'],
+      acts: ['すきなことを ひとつ やってみよう', 'おいしい おやつを たべてみよう 🍪', 'ちょっと だけ からだを うごかしてみよう 🚶'],
+      breathe: false,
+    },
+    en: {
+      name: 'Partly Cloudy', emotion: 'So-So',
+      msgs: ["It'll probably be a pretty good day!", 'Take it easy — go at your own pace.', 'After clouds always comes sunshine.'],
+      acts: ['Try doing one thing you enjoy today', 'Have a yummy snack 🍪', 'Move around a little bit 🚶'],
+      breathe: false,
+    },
+  },
+  sad: {
+    icon: '🌧️',
+    ja: {
+      name: 'あめ', emotion: 'かなしい・さみしい',
+      msgs: ['かなしい気持ち、ちゃんと感じていいよ。', 'あめのあとには かならず にじが でるよ。', 'きみの気持ちは たいせつ。泣いても いいんだよ。'],
+      acts: ['だれかに そっと ハグしてもらおう 🫂', 'すきな本や まんがを ひらいてみよう 📖', 'ゆっくり いきをして、からだを ほぐしてみて'],
+      breathe: true,
+    },
+    en: {
+      name: 'Rainy', emotion: 'Sad & Lonely',
+      msgs: ["It's okay to feel sad. Let yourself feel it.", 'After the rain always comes a rainbow.', "Your feelings matter. It's okay to cry."],
+      acts: ['Ask someone for a gentle hug 🫂', 'Open a favorite book or comic 📖', 'Breathe slowly and let your body relax'],
+      breathe: true,
+    },
+  },
+  angry: {
+    icon: '⛈️',
+    ja: {
+      name: 'かみなり', emotion: 'おこった・むかむか',
+      msgs: ['おこる気持ち、わかるよ。ちゃんと感じていいよ。', 'まず いっしょに いきをしてみよう。', 'かみなりの あとは かならず しずかに なるよ。'],
+      acts: ['ゆっくり いきをすって、はいて を3かいくりかえしてみよう', 'クッションを ぎゅーっと だきしめてみよう', 'おみずを のんで、ちょっと ひとやすみ 💧'],
+      breathe: true,
+    },
+    en: {
+      name: 'Thunder', emotion: 'Angry & Frustrated',
+      msgs: ["It's okay to be angry. Those feelings are real.", "Let's breathe together for a moment.", 'After the storm always comes quiet.'],
+      acts: ['Take 3 slow breaths in and out', 'Squeeze a pillow really tight', 'Drink some water and take a little rest 💧'],
+      breathe: true,
+    },
+  },
+  excited: {
+    icon: '🌈',
+    ja: {
+      name: 'にじ', emotion: 'わくわく・ドキドキ',
+      msgs: ['なんか すごく たのしいことが おきそう！', 'そのわくわく、どんどん ひろがれ！🌈', 'きみの ドキドキが せかいを いろどるよ！'],
+      acts: ['だれかに「ね、ね、きいて！」と はなしかけてみよう', 'なにか あたらしいことに ちょうせんしよう！', 'えや にっきに きょうの きもちを かいてみよう ✏️'],
+      breathe: false,
+    },
+    en: {
+      name: 'Rainbow', emotion: 'Excited & Thrilled',
+      msgs: ['Something super fun is about to happen!', 'Let that excitement spread all around! 🌈', 'Your energy is coloring the whole world!'],
+      acts: ['Tell someone your exciting news!', 'Try something new and adventurous!', 'Draw or write about how you feel ✏️'],
+      breathe: false,
+    },
+  },
+  night: {
+    icon: '🌙',
+    ja: {
+      name: 'つき', emotion: 'つかれた・ねむい',
+      msgs: ['よく がんばったね。ゆっくり やすんでいいよ。', 'きょうも いっぱい いきた。えらい えらい。', 'つきが そっと まもってくれているよ。'],
+      acts: ['からだを ゆっくり のばして、おやすみモードに 🌙', 'すきな やわらかいものを だきしめてみよう', 'めをとじて、よかったことを ひとつ おもいうかべて'],
+      breathe: false,
+    },
+    en: {
+      name: 'Night Moon', emotion: 'Tired & Sleepy',
+      msgs: ["You worked hard. It's okay to rest now.", 'You lived today so well. Be proud.', 'The moon is quietly watching over you.'],
+      acts: ['Stretch your body and get into rest mode 🌙', 'Cuddle something soft and cozy', 'Close your eyes and think of one good thing today'],
+      breathe: false,
+    },
+  },
+};
+
+const I18N = {
+  ja: {
+    back: '← Pinda Lab', title: 'こころのてんき',
+    q: 'きょうの こころのてんきは？', hint: 'いまのきもちを えらんでね',
+    lbl: { sunny:'はれ', ok:'くもりのちはれ', sad:'あめ', angry:'かみなり', excited:'にじ', night:'つき' },
+    diaryLabel: 'こんしゅうのこころのてんき',
+    again: 'もういちど', share: '𝕏 にシェア',
+    breatheIn: 'すー…', breatheOut: 'はー…',
+  },
+  en: {
+    back: '← Pinda Lab', title: 'Heart Weather',
+    q: "What's your heart weather today?", hint: 'Choose how you feel right now',
+    lbl: { sunny:'Sunny', ok:'Partly Cloudy', sad:'Rainy', angry:'Thunder', excited:'Rainbow', night:'Night Moon' },
+    diaryLabel: "This week's heart weather",
+    again: 'Try again', share: 'Share on 𝕏',
+    breatheIn: 'Breathe in…', breatheOut: 'Breathe out…',
+  },
+};
+
+const DAYS_JA = ['日','月','火','水','木','金','土'];
+const DAYS_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+/* ─── State ─────────────────────────────────────────────────────── */
+let curLang    = 'ja';
+let curWeather = null;
+let ltTimer    = null;   // lightning interval
+let brTimer    = null;   // breathing timer
+let brPhase    = 'in';
+
+/* ─── i18n ──────────────────────────────────────────────────────── */
+function applyLang(lang) {
+  curLang = lang;
+  const D = I18N[lang] || I18N.ja;
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.getElementById('back-link').textContent   = D.back;
+  document.getElementById('title-text').textContent  = D.title;
+  document.getElementById('select-q').textContent    = D.q;
+  document.getElementById('select-hint').textContent = D.hint;
+  Object.keys(D.lbl).forEach(k => { document.getElementById('lbl-' + k).textContent = D.lbl[k]; });
+  document.getElementById('diary-label').textContent = D.diaryLabel;
+  document.getElementById('btn-again').textContent   = D.again;
+  document.getElementById('btn-share').textContent   = D.share;
+  document.title = D.title + ' | Pinda Lab';
+  if (curWeather) renderResult(curWeather);
+  renderDiary();
+  try { localStorage.setItem('knt-lang', lang); } catch {}
+}
+
+/* ─── Sky / Particles ───────────────────────────────────────────── */
+function clearFx() {
+  document.getElementById('particles').innerHTML = '';
+  if (ltTimer) { clearInterval(ltTimer); ltTimer = null; }
+  document.getElementById('lightning').style.background = '';
+}
+
+function setSky(key) {
+  document.getElementById('sky').className = key;
+  const sun = document.getElementById('sun');
+  sun.className = key === 'sunny' ? '' : key === 'ok' ? 'dim' : 'hidden';
+  document.getElementById('moon').className    = key === 'night'   ? 'show' : '';
+  document.getElementById('rainbow').className = key === 'excited' ? 'show' : '';
+  clearFx();
+  const pc = document.getElementById('particles');
+  if      (key === 'sad')     { for (let i=0;i<36;i++) mkRain(pc,false); }
+  else if (key === 'angry')   { for (let i=0;i<56;i++) mkRain(pc,true); startLightning(); }
+  else if (key === 'night')   { for (let i=0;i<48;i++) mkStar(pc); }
+  else if (key === 'excited') { for (let i=0;i<24;i++) mkSparkle(pc); }
+}
+
+function mkRain(c, fast) {
+  const d = document.createElement('div');
+  d.className = 'raindrop';
+  d.style.left              = (Math.random()*112 - 6) + '%';
+  d.style.height            = (fast ? 11 : 17) + 'px';
+  d.style.animationDuration = (fast ? .28+Math.random()*.22 : .62+Math.random()*.42) + 's';
+  d.style.animationDelay    = (-Math.random() * 2) + 's';
+  d.style.opacity           = .48 + Math.random() * .52;
+  c.appendChild(d);
+}
+function mkStar(c) {
+  const d = document.createElement('div');
+  d.className = 'star-dot';
+  const sz = 1.4 + Math.random() * 3.2;
+  d.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*78}%;animation-duration:${1.1+Math.random()*2.6}s;animation-delay:${-Math.random()*3.5}s;`;
+  c.appendChild(d);
+}
+function mkSparkle(c) {
+  const cols = ['#fbbf24','#fb923c','#f9a8d4','#a78bfa','#34d399','#60a5fa','#f87171'];
+  const d = document.createElement('div');
+  d.className = 'sparkle';
+  const sz = 4 + Math.random() * 7;
+  d.style.cssText = `width:${sz}px;height:${sz}px;background:${cols[Math.floor(Math.random()*cols.length)]};left:${Math.random()*100}%;top:${8+Math.random()*82}%;animation-duration:${.75+Math.random()*1.6}s;animation-delay:${-Math.random()*2.2}s;`;
+  c.appendChild(d);
+}
+function startLightning() {
+  const el = document.getElementById('lightning');
+  function flash() {
+    el.style.background = 'rgba(255,255,200,.68)';
+    setTimeout(()=>el.style.background='', 65);
+    setTimeout(()=>{ el.style.background='rgba(255,255,200,.35)'; }, 130);
+    setTimeout(()=>el.style.background='', 200);
+  }
+  flash();
+  ltTimer = setInterval(()=>{ if(Math.random()<.28) flash(); }, 2900);
+}
+
+/* ─── Breathing guide ───────────────────────────────────────────── */
+function startBreathe() {
+  const lbl = document.getElementById('breathe-label');
+  brPhase = 'in';
+  const D = I18N[curLang] || I18N.ja;
+  lbl.textContent = D.breatheIn;
+  brTimer = setInterval(() => {
+    brPhase = brPhase === 'in' ? 'out' : 'in';
+    const D2 = I18N[curLang] || I18N.ja;
+    lbl.textContent = brPhase === 'in' ? D2.breatheIn : D2.breatheOut;
+  }, 2000);
+}
+function stopBreathe() {
+  if (brTimer) { clearInterval(brTimer); brTimer = null; }
+}
+
+/* ─── Diary ─────────────────────────────────────────────────────── */
+const DIARY_KEY = 'knt-diary-v1';
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+function saveDiary(key) {
+  let diary = {};
+  try { diary = JSON.parse(localStorage.getItem(DIARY_KEY) || '{}'); } catch {}
+  diary[todayKey()] = key;
+  const sorted = Object.keys(diary).sort().slice(-30);
+  const out = {};
+  sorted.forEach(k => { out[k] = diary[k]; });
+  try { localStorage.setItem(DIARY_KEY, JSON.stringify(out)); } catch {}
+}
+function getDiary() {
+  try { return JSON.parse(localStorage.getItem(DIARY_KEY) || '{}'); } catch { return {}; }
+}
+function renderDiary() {
+  const diary = getDiary();
+  const strip = document.getElementById('diary-strip');
+  strip.innerHTML = '';
+  const DAYS = curLang === 'ja' ? DAYS_JA : DAYS_EN;
+  const today = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const k = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    const w = diary[k];
+    const el = document.createElement('div');
+    el.className = 'diary-day' + (i === 0 ? ' today' : '');
+    el.innerHTML = `<span class="diary-icon">${w ? W[w].icon : '·'}</span><span class="diary-date">${DAYS[d.getDay()]}</span>`;
+    strip.appendChild(el);
+  }
+}
+
+/* ─── Result rendering ──────────────────────────────────────────── */
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function renderResult(key) {
+  stopBreathe();
+  const wd = W[key];
+  const D  = wd[curLang] || wd.ja;
+  document.getElementById('result-icon').textContent    = wd.icon;
+  document.getElementById('result-name').textContent    = D.name;
+  document.getElementById('result-emotion').textContent = D.emotion;
+  document.getElementById('result-msg').textContent     = pick(D.msgs);
+  document.getElementById('result-act').textContent     = '💡 ' + pick(D.acts);
+
+  const bw = document.getElementById('breathe-wrap');
+  bw.style.display = D.breathe ? 'flex' : 'none';
+  if (D.breathe) startBreathe();
+}
+
+/* ─── Screen transitions ────────────────────────────────────────── */
+function showResult(key) {
+  curWeather = key;
+  saveDiary(key);
+  setSky(key);
+  renderResult(key);
+  renderDiary();
+  document.getElementById('screen-select').style.display = 'none';
+  const r = document.getElementById('screen-result');
+  r.classList.remove('show');
+  void r.offsetWidth;
+  r.classList.add('show');
+}
+
+function showSelect() {
+  stopBreathe();
+  curWeather = null;
+  setSky('ok');
+  document.getElementById('screen-result').classList.remove('show');
+  document.getElementById('screen-result').style.display = 'none';
+  document.getElementById('screen-select').style.display = 'flex';
+}
+
+/* ─── Events ────────────────────────────────────────────────────── */
+document.querySelectorAll('.weather-btn').forEach(btn => {
+  btn.addEventListener('pointerenter', () => { if (!curWeather) setSky(btn.dataset.weather); });
+  btn.addEventListener('pointerleave', () => { if (!curWeather) setSky('ok'); });
+  btn.addEventListener('click', () => showResult(btn.dataset.weather));
+});
+
+document.getElementById('btn-again').addEventListener('click', showSelect);
+
+document.getElementById('btn-share').addEventListener('click', () => {
+  const wd = W[curWeather];
+  const D  = wd[curLang] || wd.ja;
+  const url = 'https://pndshch.github.io/unchi-uranai/kokoro-no-tenki/';
+  const txt = curLang === 'ja'
+    ? `きょうのこころのてんきは ${wd.icon}${D.name}！\nきもち: ${D.emotion}\n\n${url}`
+    : `My heart weather today: ${wd.icon}${D.name}!\nFeeling: ${D.emotion}\n\n${url}`;
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+});
+
+document.querySelectorAll('.lang-btn').forEach(b => {
+  b.addEventListener('click', () => applyLang(b.dataset.lang));
+});
+
+/* ─── Init ──────────────────────────────────────────────────────── */
+(function init() {
+  let lang;
+  try { lang = localStorage.getItem('knt-lang'); } catch {}
+  if (!lang) lang = (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  applyLang(lang);
+  setSky('ok');
+  renderDiary();
+})();
+</script>
+</body>
+</html>
