@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>きもちのそら | Pinda Lab</title>
+<meta name="description" content="きょうのこころのてんきは？えらんで、じぶんだけのそらをつくろう。4〜8さいむけ感情チェックアプリ">
+<meta property="og:title" content="きもちのそら — Feelings Sky">
+<meta property="og:description" content="What's your heart's weather today?">
+<meta property="og:url" content="https://pndshch.github.io/kimochi-sora/">
+<meta name="theme-color" content="#0d1117">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0d1117;--surface:#161b22;--border:#30363d;
+  --text:#e6edf3;--muted:#8b949e;
+}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Hiragino Maru Gothic ProN','BIZ UDPGothic',system-ui,sans-serif;
+  min-height:100vh;overflow-x:hidden;user-select:none;
+}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;padding:16px 16px 40px;position:relative;overflow:hidden}
+.screen.active{display:flex}
+
+/* ── TOPBAR ── */
+.topbar{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-shrink:0}
+.topbar a{color:var(--muted);text-decoration:none;font-size:12px}
+.lang-toggle{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;font-family:inherit}
+.lang-toggle:active{opacity:.7}
+
+/* ────────────────────────────────────
+   WELCOME SCREEN
+   ──────────────────────────────────── */
+#welcome{
+  background:radial-gradient(ellipse at 20% 10%,#1a2744 0%,#0d1117 55%);
+  justify-content:space-between;
+  text-align:center;
+}
+
+/* Stars */
+#starsBg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d) ease-in-out infinite var(--dl)}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(1)}50%{opacity:.9;transform:scale(1.4)}}
+
+/* Cloud mascot */
+.mascot-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:20px;flex:1;justify-content:center}
+.cloud-mascot{width:130px;height:90px;position:relative;margin:0 auto;animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.cb{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:96px;height:52px;background:linear-gradient(170deg,#dce8ff,#b8ccff);border-radius:52px;box-shadow:0 6px 24px rgba(120,150,255,.35)}
+.cb1{position:absolute;width:54px;height:54px;background:linear-gradient(160deg,#e8f0ff,#ccdaff);border-radius:50%;bottom:28px;left:14px}
+.cb2{position:absolute;width:40px;height:40px;background:linear-gradient(160deg,#f2f6ff,#dce8ff);border-radius:50%;bottom:34px;left:44px}
+.ce{position:absolute;width:9px;height:9px;background:#2a3a6a;border-radius:50%;bottom:22px;animation:blink 4.5s infinite}
+.ce.l{left:30px}.ce.r{left:52px}
+@keyframes blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.cs{position:absolute;width:22px;height:11px;border-bottom:2.5px solid #2a3a6a;border-radius:0 0 11px 11px;bottom:13px;left:37px}
+.shadow{width:80px;height:12px;background:rgba(100,130,255,.18);border-radius:50%;margin-top:4px;animation:shadow-pulse 3.2s ease-in-out infinite}
+@keyframes shadow-pulse{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.75)}}
+
+/* Welcome text */
+.w-title{font-size:38px;font-weight:900;background:linear-gradient(130deg,#7dd3fc,#a78bfa,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.15}
+.w-kana{font-size:13px;letter-spacing:.5px;color:var(--muted);margin-top:2px}
+.w-sub{font-size:15px;color:#7a8a9a;line-height:1.7;margin-top:6px}
+.w-sub small{font-size:12px;color:#4a5a6a}
+.w-age{font-size:12px;color:#3a4a5a;background:rgba(125,211,252,.08);border:1px solid rgba(125,211,252,.15);padding:4px 14px;border-radius:100px}
+
+.start-btn{
+  background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  color:#fff;border:none;padding:18px 56px;border-radius:100px;
+  font-size:19px;font-weight:800;font-family:inherit;cursor:pointer;
+  box-shadow:0 8px 32px rgba(99,102,241,.45);
+  transition:transform .15s,box-shadow .15s;
+  position:relative;z-index:1;
+}
+.start-btn:active{transform:scale(.94);box-shadow:0 4px 16px rgba(99,102,241,.3)}
+
+.w-footer{font-size:11px;color:#2a3540;z-index:1}
+
+/* ────────────────────────────────────
+   PICKER SCREEN
+   ──────────────────────────────────── */
+#picker{background:linear-gradient(180deg,#0d1117 0%,#161b22 100%);gap:12px}
+
+.picker-title{font-size:21px;font-weight:800;color:var(--text);text-align:center;max-width:480px;width:100%}
+.picker-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:2px}
+
+.weather-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;width:100%;max-width:420px}
+
+.wcard{
+  background:var(--surface);border:2px solid var(--border);border-radius:20px;
+  padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;
+  cursor:pointer;transition:all .22s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden;
+}
+.wcard:active{transform:scale(.93)}
+.wcard.sel{border-color:var(--wc,#7dd3fc);transform:scale(1.04);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--wc,#7dd3fc) 28%,transparent),
+             inset 0 0 18px color-mix(in srgb,var(--wc,#7dd3fc) 12%,transparent)}
+.wcard .we{font-size:44px;line-height:1}
+.wcard .wj{font-size:15px;font-weight:800;color:var(--text)}
+.wcard .wen{font-size:11px;color:var(--muted);font-weight:500}
+.wcard .wchk{
+  position:absolute;top:9px;right:9px;width:22px;height:22px;
+  background:var(--wc,#7dd3fc);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;opacity:0;transition:opacity .18s;font-weight:900;
+}
+.wcard.sel .wchk{opacity:1}
+
+.sel-count{font-size:12px;color:var(--muted);text-align:center;min-height:18px}
+
+.see-btn{
+  width:100%;max-width:420px;padding:16px;
+  background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  color:#fff;border:none;border-radius:14px;font-size:17px;font-weight:800;font-family:inherit;
+  cursor:pointer;opacity:.35;pointer-events:none;transition:all .2s;
+}
+.see-btn.ready{opacity:1;pointer-events:auto;box-shadow:0 8px 24px rgba(99,102,241,.4)}
+.see-btn:active{transform:scale(.97)}
+
+/* ────────────────────────────────────
+   SKY SCREEN
+   ──────────────────────────────────── */
+#sky{padding:0;background:#0d1117;overflow:hidden}
+
+.sky-scene{
+  width:100%;height:52vh;min-height:280px;position:relative;overflow:hidden;flex-shrink:0;
+}
+.sky-grad{position:absolute;inset:0;transition:background 1.6s}
+#weatherEl{position:absolute;inset:0;pointer-events:none}
+
+/* Weather FX */
+.raindrop{
+  position:absolute;width:2px;height:13px;
+  background:linear-gradient(180deg,transparent,rgba(140,200,255,.8));
+  border-radius:2px;animation:rain var(--d) linear infinite var(--dl);
+}
+@keyframes rain{0%{transform:translateY(-20px);opacity:0}8%{opacity:1}90%{opacity:.9}100%{transform:translateY(55vh);opacity:0}}
+
+.snowflake{
+  position:absolute;color:rgba(210,235,255,.95);font-size:var(--s);
+  animation:snow var(--d) ease-in-out infinite var(--dl);
+}
+@keyframes snow{
+  0%{transform:translateY(-15px) rotate(0deg) translateX(0);opacity:0}
+  10%{opacity:1}88%{opacity:.8}
+  100%{transform:translateY(54vh) rotate(390deg) translateX(28px);opacity:0}
+}
+
+.sparkle{
+  position:absolute;border-radius:50%;background:radial-gradient(circle,#ffe566,#ffb800);
+  width:var(--s);height:var(--s);
+  animation:sparkle-up var(--d) ease-out infinite var(--dl);
+}
+@keyframes sparkle-up{0%,100%{transform:translateY(0) scale(0);opacity:0}25%{transform:translateY(-25px) scale(1);opacity:1}65%{transform:translateY(-60px) scale(.7);opacity:.5}90%{transform:translateY(-90px) scale(.2);opacity:0}}
+
+.heart-p{
+  position:absolute;font-size:var(--s);
+  animation:heart-rise var(--d) ease-out infinite var(--dl);
+}
+@keyframes heart-rise{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:1;transform:translateY(-30px) scale(1)}75%{opacity:.5}100%{transform:translateY(-130px) scale(.6);opacity:0}}
+
+.cloud-p{
+  position:absolute;background:rgba(255,255,255,.13);border-radius:60px;
+  animation:cloud-drift var(--d) linear infinite var(--dl);
+}
+@keyframes cloud-drift{0%{transform:translateX(calc(-100% - 20px));opacity:0}15%{opacity:1}80%{opacity:.7}100%{transform:translateX(110vw);opacity:0}}
+
+.fog-p{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(210,215,230,.28) 0%,transparent 70%);
+  animation:fog-sway var(--d) ease-in-out infinite var(--dl);
+}
+@keyframes fog-sway{0%{transform:translateX(-40px);opacity:0}30%{opacity:1}70%{opacity:.7}100%{transform:translateX(50px);opacity:0}}
+
+.lightning-p{
+  position:absolute;font-size:55px;opacity:0;
+  animation:zap var(--d) ease-in-out infinite var(--dl);
+}
+@keyframes zap{0%,87%,89%,91%,100%{opacity:0}88%,90%{opacity:.95}}
+
+.spiral-p{
+  position:absolute;font-size:var(--s);opacity:.55;
+  animation:spiral-spin var(--d) linear infinite var(--dl);
+}
+@keyframes spiral-spin{0%{transform:rotate(0) scale(.5);opacity:0}12%{opacity:.6;transform:scale(1)}85%{opacity:.4}100%{transform:rotate(720deg) translateY(-70px) scale(.3);opacity:0}}
+
+/* Sun */
+.sun-wrap{position:absolute;top:28px;right:28px;width:72px;height:72px}
+.sun-core{
+  width:72px;height:72px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff5a0,#ffce00,#ff9900);
+  box-shadow:0 0 30px rgba(255,200,0,.6),0 0 60px rgba(255,160,0,.3);
+  animation:sun-breath 2.4s ease-in-out infinite;
+}
+@keyframes sun-breath{0%,100%{box-shadow:0 0 30px rgba(255,200,0,.6),0 0 60px rgba(255,160,0,.3)}50%{box-shadow:0 0 50px rgba(255,200,0,.85),0 0 90px rgba(255,160,0,.5)}}
+.sun-rays{position:absolute;inset:-18px;animation:spin-rays 9s linear infinite}
+@keyframes spin-rays{100%{transform:rotate(360deg)}}
+.ray{position:absolute;width:3px;height:18px;background:rgba(255,220,40,.55);border-radius:3px;left:50%;top:50%;transform-origin:50% 150%}
+
+/* Rainbow */
+.rainbow-arc{
+  position:absolute;
+  border-radius:50% 50% 0 0;
+  border-top:0 solid transparent;
+  animation:rb-glow 3.5s ease-in-out infinite;
+}
+@keyframes rb-glow{0%,100%{opacity:.4}50%{opacity:.7}}
+
+/* Sky mascot */
+.sky-mascot{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  animation:mascot-bob 2.8s ease-in-out infinite;
+}
+@keyframes mascot-bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-9px)}}
+.sm-cloud{position:relative;width:70px;height:48px}
+.sm-cb{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:58px;height:32px;background:linear-gradient(165deg,#dce8ff,#b8ccff);border-radius:32px;box-shadow:0 4px 16px rgba(120,150,255,.4)}
+.sm-cb1{position:absolute;width:33px;height:33px;background:linear-gradient(155deg,#e8f0ff,#ccdaff);border-radius:50%;bottom:17px;left:9px}
+.sm-cb2{position:absolute;width:24px;height:24px;background:linear-gradient(155deg,#f2f6ff,#dce8ff);border-radius:50%;bottom:21px;left:28px}
+.sm-ce{position:absolute;width:6px;height:6px;background:#2a3a6a;border-radius:50%;bottom:13px;animation:blink 4.5s infinite}
+.sm-ce.l{left:19px}.sm-ce.r{left:33px}
+.sm-cs{position:absolute;width:14px;height:7px;border-bottom:2px solid #2a3a6a;border-radius:0 0 7px 7px;bottom:8px;left:22px}
+
+/* Forecast */
+.forecast-wrap{
+  width:100%;flex:1;overflow-y:auto;padding:14px 16px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:11px;
+  max-width:480px;margin:0 auto;
+}
+.emotion-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.etag{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:100px;padding:5px 13px;font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:5px;
+}
+.fc-label{font-size:14px;color:var(--muted);text-align:center;font-weight:600}
+.fc-msg{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:15px 18px;font-size:14px;line-height:1.8;
+  color:var(--text);text-align:center;white-space:pre-line;
+}
+.act-card{
+  width:100%;border-radius:14px;padding:13px 16px;
+  display:flex;align-items:center;gap:12px;border:1px solid transparent;
+}
+.act-icon{font-size:28px;flex-shrink:0}
+.act-text{font-size:13px;font-weight:700;line-height:1.6;flex:1}
+
+.sky-actions{width:100%;max-width:420px;display:flex;gap:8px;flex-shrink:0}
+.sbtn{
+  flex:1;padding:12px 6px;border:none;border-radius:12px;
+  font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;
+  color:#fff;transition:transform .14s;
+}
+.sbtn:active{transform:scale(.94)}
+.sbtn-hist{background:#253550}
+.sbtn-again{background:#1e3040}
+.sbtn-share{background:#0284c7}
+
+/* ────────────────────────────────────
+   HISTORY SCREEN
+   ──────────────────────────────────── */
+#history{background:var(--bg);gap:14px}
+
+.hist-title{font-size:21px;font-weight:800;text-align:center;max-width:480px;width:100%}
+.hist-sub{font-size:12px;color:var(--muted);text-align:center;margin-top:-4px}
+
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%;max-width:440px}
+.day-cell{
+  aspect-ratio:1;border-radius:13px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;
+  cursor:pointer;border:1px solid var(--border);transition:transform .14s;
+  position:relative;overflow:hidden;
+}
+.day-cell:active{transform:scale(.9)}
+.day-cell.empty{opacity:.28;cursor:default}
+.day-cell.today{border:2px solid rgba(125,211,252,.6);box-shadow:0 0 0 2px rgba(125,211,252,.18)}
+.day-cell .dl{font-size:9px;color:rgba(255,255,255,.7);font-weight:700;z-index:1}
+.day-cell .de{font-size:16px;z-index:1;line-height:1.1}
+.day-cell .dt{font-size:8px;color:rgba(255,255,255,.5);z-index:1}
+
+.hist-detail{
+  width:100%;max-width:420px;background:var(--surface);
+  border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;
+  animation:pop-in .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop-in{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+.hd-date{font-size:12px;color:var(--muted);margin-bottom:8px}
+.hd-emojis{font-size:32px;margin-bottom:8px;letter-spacing:4px}
+.hd-names{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px}
+.hd-msg{font-size:12px;color:var(--muted);line-height:1.6}
+
+.hist-streak{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:12px 16px;text-align:center;width:100%;max-width:420px;
+}
+.streak-num{font-size:32px;font-weight:900;background:linear-gradient(135deg,#ffd700,#ff8c00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.streak-label{font-size:12px;color:var(--muted);margin-top:2px}
+
+.back-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 32px;border-radius:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.back-btn:active{opacity:.7}
+.new-sky-btn{background:linear-gradient(135deg,#1e3a5f,#2d1a5f);border:none;color:#fff;padding:13px 32px;border-radius:12px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+.new-sky-btn:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════
+     WELCOME SCREEN
+     ═══════════════════════════════ -->
+<div class="screen active" id="welcome">
+  <div id="starsBg"></div>
+  <div class="topbar">
+    <a href="https://pndshch.github.io/" id="topLink">← Pinda Lab</a>
+    <button class="lang-toggle" onclick="toggleLang()">EN</button>
+  </div>
+  <div class="mascot-wrap">
+    <div>
+      <div class="cloud-mascot">
+        <div class="cb2"></div>
+        <div class="cb1"></div>
+        <div class="cb"></div>
+        <div class="ce l"></div>
+        <div class="ce r"></div>
+        <div class="cs"></div>
+      </div>
+      <div class="shadow"></div>
+    </div>
+    <div>
+      <div class="w-title" id="wTitle">きもちのそら</div>
+      <div class="w-kana">Feelings Sky</div>
+      <div style="height:10px"></div>
+      <div class="w-sub" id="wSub">
+        きょうの こころの てんきは？<br>
+        <small>えらんで、じぶんだけの そらを つくろう</small>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <button class="start-btn" onclick="goToPicker()" id="startBtn">はじめる ☁️</button>
+      <div class="w-age" id="ageLabel">4 〜 8 さい むけ</div>
+    </div>
+  </div>
+  <div class="w-footer">© Pinda Lab</div>
+</div>
+
+<!-- ═══════════════════════════════
+     PICKER SCREEN
+     ═══════════════════════════════ -->
+<div class="screen" id="picker">
+  <div class="topbar">
+    <button class="lang-toggle" style="background:transparent" onclick="showScreen('welcome')">← もどる</button>
+    <button class="lang-toggle" onclick="toggleLang()">EN</button>
+  </div>
+  <div class="picker-title" id="pickerTitle">いまのきもちを えらんでね</div>
+  <div class="picker-hint" id="pickerHint">1つから3つ えらべるよ</div>
+  <div class="weather-grid" id="weatherGrid"></div>
+  <div class="sel-count" id="selCount"></div>
+  <button class="see-btn" id="seeBtn" onclick="generateSky()">
+    <span id="seeBtnText">そらをつくる ✨</span>
+  </button>
+</div>
+
+<!-- ═══════════════════════════════
+     SKY SCREEN
+     ═══════════════════════════════ -->
+<div class="screen" id="sky">
+  <div class="sky-scene">
+    <div class="sky-grad" id="skyGrad"></div>
+    <div id="weatherEl"></div>
+    <div class="sky-mascot">
+      <div class="sm-cloud">
+        <div class="sm-cb2"></div>
+        <div class="sm-cb1"></div>
+        <div class="sm-cb"></div>
+        <div class="sm-ce l"></div>
+        <div class="sm-ce r"></div>
+        <div class="sm-cs"></div>
+      </div>
+    </div>
+  </div>
+  <div class="forecast-wrap">
+    <div class="emotion-tags" id="emotionTags"></div>
+    <div class="fc-label" id="fcLabel">今日のきもちのそら ☁️</div>
+    <div class="fc-msg" id="fcMsg"></div>
+    <div class="act-card" id="actCard">
+      <div class="act-icon" id="actIcon">🌟</div>
+      <div class="act-text" id="actText"></div>
+    </div>
+    <div class="sky-actions">
+      <button class="sbtn sbtn-hist" onclick="goToHistory()" id="histBtn">こんしゅう</button>
+      <button class="sbtn sbtn-again" onclick="goToPicker()" id="againBtn">もういちど</button>
+      <button class="sbtn sbtn-share" onclick="shareResult()" id="shareBtn">シェア</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     HISTORY SCREEN
+     ═══════════════════════════════ -->
+<div class="screen" id="history">
+  <div class="topbar">
+    <button class="lang-toggle" style="background:transparent" onclick="showScreen('sky')">← もどる</button>
+    <button class="lang-toggle" onclick="toggleLang()">EN</button>
+  </div>
+  <div class="hist-title" id="histTitle">こんしゅうのきもちのそら</div>
+  <div class="hist-sub" id="histSub">まいにちチェックしよう！</div>
+  <div class="week-grid" id="weekGrid"></div>
+  <div class="hist-streak" id="streakCard">
+    <div class="streak-num" id="streakNum">0</div>
+    <div class="streak-label" id="streakLabel">にちれんぞく！</div>
+  </div>
+  <div class="hist-detail" id="histDetail" style="display:none">
+    <div class="hd-date" id="hdDate"></div>
+    <div class="hd-emojis" id="hdEmojis"></div>
+    <div class="hd-names" id="hdNames"></div>
+    <div class="hd-msg" id="hdMsg"></div>
+  </div>
+  <button class="new-sky-btn" onclick="goToPicker()" id="newSkyBtn">きょうのそらをつくる ✨</button>
+  <button class="back-btn" onclick="showScreen('sky')" id="backBtn">← もどる</button>
+</div>
+
+<script>
+/* ─── DATA ─────────────────────────────────────────────────── */
+const W = [
+  {
+    id:'happy', emoji:'☀️', jp:'うれしい', en:'Happy',
+    col:'#FFC107',
+    sky:['#3d2000','#7a4500','#b87000'],
+    msg_jp:['きみのえがおは まわりを あかるくするよ ✨','うれしいきもち、ずっと たいせつにしようね 🌟','しあわせなきみが だいすき！'],
+    msg_en:["Your smile lights up everyone around you ✨","Treasure this happy feeling 🌟","Happy you makes everyone smile!"],
+    act_jp:'だれかに うれしいこと おしえよう！', act_en:'Tell someone your happy news!',
+    act_icon:'💌', act_bg:'rgba(255,193,7,.12)', act_bd:'rgba(255,193,7,.35)',
+    fx:'happy'
+  },
+  {
+    id:'sad', emoji:'🌧️', jp:'かなしい', en:'Sad',
+    col:'#60A5FA',
+    sky:['#0f2040','#1a3560','#254880'],
+    msg_jp:['かなしいときは、ちゃんとないていいんだよ 🫂','そのかなしさ、きちんとうけとめるね。ゆっくりね 💙','かなしいきもちも、こころのたいせつなおしごと'],
+    msg_en:["It's OK to cry when you're sad 🫂","I hear your sadness. Take it slowly 💙","Sad feelings matter — your heart is working hard"],
+    act_jp:'すきなひとに ぎゅっと してもらおう 🤗', act_en:'Ask someone you love for a big hug 🤗',
+    act_icon:'🧸', act_bg:'rgba(96,165,250,.12)', act_bd:'rgba(96,165,250,.35)',
+    fx:'sad'
+  },
+  {
+    id:'angry', emoji:'⛈️', jp:'おこった', en:'Angry',
+    col:'#F87171',
+    sky:['#2a0808','#4d1010','#6b1a1a'],
+    msg_jp:['おこるのはへんじゃないよ。おしえてくれてありがとう 💪','そのエネルギー、すごい。うまくつかおうね ⚡','おこったとき、ちゃんとこらえられてえらかった！'],
+    msg_en:["It's OK to feel angry. Thank you for telling me 💪","That energy is powerful — let's use it well ⚡","Strong feelings show how deeply you care!"],
+    act_jp:'おおきく いきをすって、ゆっくり はいてみよう 💨', act_en:'Take a big breath in, then let it slowly out 💨',
+    act_icon:'🌬️', act_bg:'rgba(248,113,113,.12)', act_bd:'rgba(248,113,113,.35)',
+    fx:'angry'
+  },
+  {
+    id:'tired', emoji:'🌫️', jp:'つかれた', en:'Tired',
+    col:'#A78BFA',
+    sky:['#161628','#222240','#2e2e58'],
+    msg_jp:['よくがんばったね。からだとこころをやすめよう 😴','つかれたってわかること、とってもたいせつ。ゆっくりしてね','やすむのも、りっぱなおしごとだよ ☁️'],
+    msg_en:["You worked so hard. Let your body and heart rest 😴","Knowing you're tired is wisdom. Take it easy","Resting is important work too ☁️"],
+    act_jp:'めをとじて ゆっくり やすもう 😴', act_en:'Close your eyes and let yourself rest 😴',
+    act_icon:'🌙', act_bg:'rgba(167,139,250,.12)', act_bd:'rgba(167,139,250,.35)',
+    fx:'tired'
+  },
+  {
+    id:'loved', emoji:'🌈', jp:'だいすき', en:'Loved',
+    col:'#FB7185',
+    sky:['#2a0a30','#4a1455','#6b1f7a'],
+    msg_jp:['だいすきってきもちは、せかいでいちばんあったかい 💝','あいされているきみは、とてもしあわせものだよ 🌈','そのあいを、どんどんひろげていこう！'],
+    msg_en:["Love is the warmest feeling in the world 💝","You are so loved and truly special 🌈","Spread that love wherever you go!"],
+    act_jp:'だいすきって つたえたいひとに いいにいこう 💝', act_en:"Tell someone you love them today 💝",
+    act_icon:'💝', act_bg:'rgba(251,113,133,.12)', act_bd:'rgba(251,113,133,.35)',
+    fx:'loved'
+  },
+  {
+    id:'scared', emoji:'🌪️', jp:'こわい', en:'Scared',
+    col:'#34D399',
+    sky:['#051a12','#0a2e1e','#0f402a'],
+    msg_jp:['こわいとき、だれかのそばにいてもらっていいんだよ 🌟','こわいってきもち、おしえてくれてありがとう。ひとりじゃないよ','こわいことにきづけるきみは、とってもかしこいね'],
+    msg_en:["When scared, it's OK to ask someone to stay close 🌟","Thank you for sharing — you're not alone","Knowing your feelings takes great wisdom"],
+    act_jp:'すきなひとのてを ぎゅっと にぎろう 🤝', act_en:'Hold the hand of someone you trust 🤝',
+    act_icon:'🌟', act_bg:'rgba(52,211,153,.12)', act_bd:'rgba(52,211,153,.35)',
+    fx:'scared'
+  },
+  {
+    id:'lonely', emoji:'❄️', jp:'さびしい', en:'Lonely',
+    col:'#7DD3FC',
+    sky:['#081828','#102840','#183858'],
+    msg_jp:['さびしいっておもうのは、だれかといたいってしるし 💙','さびしいとき、ぬいぐるみをだきしめてみて','さびしさも、こころのことば。ちゃんときこえてるよ'],
+    msg_en:["Loneliness means you care deeply about others 💙","When lonely, hug something soft and warm","Your heart is speaking — I hear you"],
+    act_jp:'すきなぬいぐるみを ぎゅっと だきしめよう 🧸', act_en:'Hug your favorite stuffed animal tight 🧸',
+    act_icon:'🧸', act_bg:'rgba(125,211,252,.12)', act_bd:'rgba(125,211,252,.35)',
+    fx:'lonely'
+  },
+  {
+    id:'ok', emoji:'🌤️', jp:'ふつう', en:'OK',
+    col:'#94A3B8',
+    sky:['#101828','#182438','#203048'],
+    msg_jp:['ふつうのにちじょうも、よくみるとすてきがいっぱいあるよ 🔍','おだやかなきょう、たいせつにしよう ☁️','ふつうって、じつはとてもいいことかも 🌤️'],
+    msg_en:["Look closer — ordinary days hide tiny wonders 🔍","A calm, peaceful day is a gift ☁️",'"OK" is actually a wonderful place to be 🌤️'],
+    act_jp:'きょうみつけた すてきなもの ひとつ おもいだそう！', act_en:'Think of one tiny good thing from today!',
+    act_icon:'🔍', act_bg:'rgba(148,163,184,.12)', act_bd:'rgba(148,163,184,.35)',
+    fx:'ok'
+  }
+];
+
+/* ─── STATE ────────────────────────────────────────────────── */
+let lang = 'jp';
+let selected = [];
+let lastWeathers = null;
+
+/* ─── INIT ─────────────────────────────────────────────────── */
+(function init(){
+  buildStars();
+  buildGrid();
+})();
+
+function buildStars(){
+  const bg = document.getElementById('starsBg');
+  for(let i=0;i<70;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random()*2.2+.6;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*3.5}s;--dl:${-Math.random()*6}s`;
+    bg.appendChild(s);
+  }
+}
+
+function buildGrid(){
+  const g = document.getElementById('weatherGrid');
+  g.innerHTML = '';
+  W.forEach(w => {
+    const c = document.createElement('div');
+    c.className = 'wcard';
+    c.style.setProperty('--wc', w.col);
+    c.dataset.id = w.id;
+    c.innerHTML = `<div class="wchk">✓</div><div class="we">${w.emoji}</div><div class="wj">${w.jp}</div><div class="wen">${w.en}</div>`;
+    c.addEventListener('click', () => toggleW(w.id, c));
+    g.appendChild(c);
+  });
+}
+
+/* ─── NAVIGATION ────────────────────────────────────────────── */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goToPicker(){
+  selected=[];
+  document.querySelectorAll('.wcard').forEach(c=>c.classList.remove('sel'));
+  updatePickerUI();
+  showScreen('picker');
+}
+function goToHistory(){
+  buildHistory();
+  showScreen('history');
+}
+
+/* ─── LANGUAGE ──────────────────────────────────────────────── */
+function toggleLang(){
+  lang = lang==='jp'?'en':'jp';
+  document.querySelectorAll('.lang-toggle').forEach(b=>b.textContent=lang==='jp'?'EN':'JP');
+  applyLang();
+}
+function t(jp,en){ return lang==='jp'?jp:en; }
+
+function applyLang(){
+  // Welcome
+  setT('wTitle', 'きもちのそら', 'Feelings Sky');
+  document.getElementById('wSub').innerHTML = t(
+    'きょうの こころの てんきは？<br><small>えらんで、じぶんだけの そらを つくろう</small>',
+    "What's your heart's weather today?<br><small>Choose feelings and create your own sky</small>"
+  );
+  setT('startBtn','はじめる ☁️','Start ☁️');
+  setT('ageLabel','4 〜 8 さい むけ','Ages 4 – 8');
+  // Picker
+  setT('pickerTitle','いまのきもちを えらんでね','How are you feeling right now?');
+  setT('pickerHint','1つから3つ えらべるよ','Choose 1 to 3 feelings');
+  setT('seeBtnText','そらをつくる ✨','Make my sky ✨');
+  // Sky
+  setT('fcLabel','今日のきもちのそら ☁️',"Today's Feelings Sky ☁️");
+  setT('histBtn','こんしゅう','This week');
+  setT('againBtn','もういちど','Again');
+  setT('shareBtn','シェア','Share');
+  // History
+  setT('histTitle','こんしゅうのきもちのそら',"This Week's Feelings Sky");
+  setT('histSub','まいにちチェックしよう！','Check in every day!');
+  setT('streakLabel','にちれんぞく！','day streak!');
+  setT('newSkyBtn','きょうのそらをつくる ✨','Make today\'s sky ✨');
+  setT('backBtn','← もどる','← Back');
+  // Update grid labels
+  document.querySelectorAll('.wcard').forEach(c=>{
+    const w = W.find(x=>x.id===c.dataset.id);
+    if(w){ c.querySelector('.wj').textContent=t(w.jp,w.en); c.querySelector('.wen').textContent=t(w.en,''); }
+  });
+  updatePickerUI();
+  if(lastWeathers) renderForecast(lastWeathers);
+}
+function setT(id,jp,en){ const el=document.getElementById(id); if(el) el.textContent=t(jp,en); }
+
+/* ─── PICKER ────────────────────────────────────────────────── */
+function toggleW(id, card){
+  const i = selected.indexOf(id);
+  if(i>=0){ selected.splice(i,1); card.classList.remove('sel'); }
+  else {
+    if(selected.length>=3){
+      const old=selected.shift();
+      document.querySelector(`.wcard[data-id="${old}"]`)?.classList.remove('sel');
+    }
+    selected.push(id); card.classList.add('sel');
+  }
+  updatePickerUI();
+}
+
+function updatePickerUI(){
+  const n = selected.length;
+  const btn = document.getElementById('seeBtn');
+  btn.classList.toggle('ready', n>0);
+  const el = document.getElementById('selCount');
+  if(!n){ el.textContent = t('えらんでね','Choose your feelings'); return; }
+  el.textContent = selected.map(id=>{
+    const w=W.find(x=>x.id===id);
+    return `${w.emoji}${t(w.jp,w.en)}`;
+  }).join(' + ');
+}
+
+/* ─── SKY GENERATION ────────────────────────────────────────── */
+function generateSky(){
+  if(!selected.length) return;
+  const ws = selected.map(id=>W.find(w=>w.id===id));
+  lastWeathers = ws;
+  saveHistory(selected);
+  buildSkyScene(ws);
+  renderForecast(ws);
+  showScreen('sky');
+}
+
+function buildSkyScene(ws){
+  // Gradient
+  const colors = ws.map(w=>w.sky);
+  let grad;
+  if(ws.length===1){
+    grad=`radial-gradient(ellipse at 25% 20%,${colors[0][0]} 0%,${colors[0][1]} 45%,${colors[0][2]} 100%)`;
+  } else if(ws.length===2){
+    grad=`linear-gradient(140deg,${colors[0][0]} 0%,${colors[1][0]} 55%,${colors[0][2]} 100%)`;
+  } else {
+    grad=`linear-gradient(140deg,${colors[0][0]} 0%,${colors[1][0]} 42%,${colors[2][0]} 80%,${colors[0][2]} 100%)`;
+  }
+  document.getElementById('skyGrad').style.background = grad;
+
+  // FX
+  const el = document.getElementById('weatherEl');
+  el.innerHTML = '';
+  ws.forEach((w,i) => addFX(el, w, i));
+}
+
+function addFX(el, w, i){
+  switch(w.fx){
+    case 'happy':   addSun(el); addSparkles(el,8); break;
+    case 'sad':     addRain(el,22); break;
+    case 'angry':   addLightning(el); break;
+    case 'tired':   addFog(el); addZs(el); break;
+    case 'loved':   addRainbow(el); addHearts(el,9); break;
+    case 'scared':  addSpirals(el,6); break;
+    case 'lonely':  addSnow(el,18); break;
+    case 'ok':      addClouds(el,4); break;
+  }
+}
+
+function addSun(el){
+  const w = document.createElement('div');
+  w.className='sun-wrap';
+  const c=document.createElement('div'); c.className='sun-core'; w.appendChild(c);
+  const r=document.createElement('div'); r.className='sun-rays';
+  for(let i=0;i<8;i++){
+    const ray=document.createElement('div'); ray.className='ray';
+    ray.style.transform=`rotate(${i*45}deg)`;
+    r.appendChild(ray);
+  }
+  w.appendChild(r); el.appendChild(w);
+}
+function addSparkles(el,n){
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div'); s.className='sparkle';
+    const sz=`${4+Math.random()*7}px`;
+    s.style.cssText=`left:${5+Math.random()*90}%;top:${5+Math.random()*80}%;--s:${sz};--d:${1.4+Math.random()}s;--dl:${-Math.random()*2.5}s`;
+    el.appendChild(s);
+  }
+}
+function addRain(el,n){
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div'); d.className='raindrop';
+    d.style.cssText=`left:${Math.random()*100}%;--d:${.7+Math.random()*.6}s;--dl:${-Math.random()*2}s`;
+    el.appendChild(d);
+  }
+}
+function addLightning(el){
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:absolute;top:0;left:0;right:0;height:55px;background:rgba(0,0,0,.35);border-radius:0 0 60% 60%';
+  el.appendChild(overlay);
+  for(let i=0;i<3;i++){
+    const b=document.createElement('div'); b.className='lightning-p';
+    b.textContent='⚡';
+    b.style.cssText=`left:${15+i*28}%;top:${8+i*8}%;--d:3.5s;--dl:${i*1.1}s`;
+    el.appendChild(b);
+  }
+}
+function addFog(el){
+  for(let i=0;i<6;i++){
+    const f=document.createElement('div'); f.className='fog-p';
+    const fw=160+Math.random()*100, fh=70+Math.random()*60;
+    f.style.cssText=`width:${fw}px;height:${fh}px;top:${5+i*12}%;left:${Math.random()*80}%;--d:${6+Math.random()*5}s;--dl:${-Math.random()*9}s`;
+    el.appendChild(f);
+  }
+}
+function addZs(el){
+  for(let i=0;i<4;i++){
+    const z=document.createElement('div');
+    z.textContent='z'; z.style.cssText=`position:absolute;font-size:${13+i*5}px;color:rgba(200,200,255,.45);left:${25+i*14}%;bottom:30%;animation:heart-rise ${2+i*.5}s ease-out infinite ${i*.6}s;font-weight:700`;
+    el.appendChild(z);
+  }
+}
+function addRainbow(el){
+  const arc=document.createElement('div');
+  arc.style.cssText=`
+    position:absolute;bottom:55px;left:-35%;width:170%;height:220px;
+    border-radius:50% 50% 0 0;border:0 solid transparent;
+    border-top:10px solid rgba(255,80,80,.5);
+    box-shadow:0 -10px 0 rgba(255,160,0,.4),0 -20px 0 rgba(255,240,60,.35),0 -30px 0 rgba(60,220,60,.3),0 -40px 0 rgba(60,140,255,.25),0 -50px 0 rgba(160,60,240,.2);
+    animation:rb-glow 3.5s ease-in-out infinite;
+  `;
+  el.appendChild(arc);
+  addHearts(el,9);
+}
+function addHearts(el,n){
+  const syms=['💝','💖','💗','💕','❤️'];
+  for(let i=0;i<n;i++){
+    const h=document.createElement('div'); h.className='heart-p';
+    h.textContent=syms[i%syms.length];
+    h.style.cssText=`left:${8+Math.random()*84}%;bottom:${5+Math.random()*35}%;--s:${14+Math.random()*10}px;--d:${2+Math.random()*2}s;--dl:${-Math.random()*3}s`;
+    el.appendChild(h);
+  }
+}
+function addSpirals(el,n){
+  const syms=['🌀','💫','✨'];
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div'); s.className='spiral-p';
+    s.textContent=syms[i%3];
+    s.style.cssText=`left:${8+Math.random()*84}%;bottom:${15+Math.random()*50}%;--s:${22+Math.random()*18}px;--d:${3+Math.random()*2.5}s;--dl:${-Math.random()*4}s`;
+    el.appendChild(s);
+  }
+}
+function addSnow(el,n){
+  const syms=['❄','❅','❆','·','*'];
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div'); s.className='snowflake';
+    s.textContent=syms[i%syms.length];
+    s.style.cssText=`left:${Math.random()*100}%;--s:${10+Math.random()*14}px;--d:${3+Math.random()*3}s;--dl:${-Math.random()*5}s`;
+    el.appendChild(s);
+  }
+}
+function addClouds(el,n){
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='cloud-p';
+    const cw=80+Math.random()*70, ch=28+Math.random()*24;
+    c.style.cssText=`width:${cw}px;height:${ch}px;top:${8+i*16}%;--d:${9+Math.random()*7}s;--dl:${-Math.random()*12}s`;
+    el.appendChild(c);
+  }
+}
+
+/* ─── FORECAST CARD ─────────────────────────────────────────── */
+function renderForecast(ws){
+  // Tags
+  document.getElementById('emotionTags').innerHTML = ws.map(w=>
+    `<div class="etag" style="border-color:${w.col}40;background:${w.col}15">${w.emoji} ${t(w.jp,w.en)}</div>`
+  ).join('');
+
+  // Message — one from each selected emotion
+  const msgs = ws.map(w=>{
+    const arr = t(w.msg_jp,w.msg_en);
+    return arr[Math.floor(Math.random()*arr.length)];
+  });
+  document.getElementById('fcMsg').textContent = msgs.join('\n\n');
+
+  // Activity — from primary emotion
+  const p = ws[0];
+  const ac = document.getElementById('actCard');
+  ac.style.background=p.act_bg; ac.style.borderColor=p.act_bd;
+  document.getElementById('actIcon').textContent=p.act_icon;
+  document.getElementById('actText').textContent=t(p.act_jp,p.act_en);
+}
+
+/* ─── HISTORY ───────────────────────────────────────────────── */
+function saveHistory(ids){
+  const today=todayKey();
+  const h=getHistory();
+  h[today]=ids;
+  // Keep last 60 days
+  const keys=Object.keys(h).sort().slice(-60);
+  const trimmed={};
+  keys.forEach(k=>trimmed[k]=h[k]);
+  localStorage.setItem('kimochi-history',JSON.stringify(trimmed));
+}
+function getHistory(){
+  try{ return JSON.parse(localStorage.getItem('kimochi-history')||'{}'); }
+  catch(e){ return {}; }
+}
+function todayKey(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function buildHistory(){
+  const h=getHistory();
+  const today=new Date();
+  const grid=document.getElementById('weekGrid');
+  grid.innerHTML='';
+
+  const JP_DAY=['日','月','火','水','木','金','土'];
+  const EN_DAY=['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+  for(let i=6;i>=0;i--){
+    const d=new Date(today); d.setDate(today.getDate()-i);
+    const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const dow=d.getDay();
+    const label=t(JP_DAY[dow],EN_DAY[dow]);
+    const dayNum=d.getDate();
+
+    const cell=document.createElement('div');
+    cell.className='day-cell';
+    if(i===0) cell.classList.add('today');
+
+    const entry=h[key];
+    if(entry){
+      const pw=W.find(w=>w.id===entry[0]);
+      const sk=pw?.sky||['#1a2840','#243555'];
+      cell.style.background=`linear-gradient(135deg,${sk[0]},${sk[1]})`;
+      const allEmoji=entry.map(id=>W.find(w=>w.id===id)?.emoji||'').join('');
+      cell.innerHTML=`<div class="dl">${label}</div><div class="de">${allEmoji}</div><div class="dt">${dayNum}</div>`;
+      cell.addEventListener('click',()=>showHistDetail(key,entry));
+    } else {
+      cell.classList.add('empty');
+      cell.innerHTML=`<div class="dl">${label}</div><div class="de">—</div><div class="dt">${dayNum}</div>`;
+    }
+    grid.appendChild(cell);
+  }
+
+  // Streak
+  let streak=0;
+  const todayStr=todayKey();
+  let checking=new Date(today);
+  while(true){
+    const k=`${checking.getFullYear()}-${String(checking.getMonth()+1).padStart(2,'0')}-${String(checking.getDate()).padStart(2,'0')}`;
+    if(h[k]){ streak++; checking.setDate(checking.getDate()-1); }
+    else break;
+  }
+  document.getElementById('streakNum').textContent=streak;
+  document.getElementById('streakLabel').textContent=t(
+    streak===0?'まだきろくなし':'にちれんぞく！',
+    streak===0?'No record yet':' day streak!'
+  );
+
+  document.getElementById('histDetail').style.display='none';
+}
+
+function showHistDetail(dateKey, ids){
+  const ws=ids.map(id=>W.find(w=>w.id===id)).filter(Boolean);
+  const d=new Date(dateKey+'T00:00:00');
+  const dateStr=t(
+    `${d.getMonth()+1}月${d.getDate()}日`,
+    d.toLocaleDateString('en',{month:'short',day:'numeric'})
+  );
+  document.getElementById('hdDate').textContent=dateStr;
+  document.getElementById('hdEmojis').textContent=ws.map(w=>w.emoji).join(' ');
+  document.getElementById('hdNames').textContent=ws.map(w=>t(w.jp,w.en)).join(' + ');
+  const msg=ws[0];
+  const arr=t(msg.msg_jp,msg.msg_en);
+  document.getElementById('hdMsg').textContent=arr[0];
+  const det=document.getElementById('histDetail');
+  det.style.display='block';
+  det.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ─── SHARE ─────────────────────────────────────────────────── */
+function shareResult(){
+  if(!lastWeathers) return;
+  const emos=lastWeathers.map(w=>`${w.emoji}${t(w.jp,w.en)}`).join(' ');
+  const text=t(
+    `きょうのきもちのそら：${emos}\nhttps://pndshch.github.io/kimochi-sora/`,
+    `My Feelings Sky today: ${emos}\nhttps://pndshch.github.io/kimochi-sora/`
+  );
+  if(navigator.share){ navigator.share({text}).catch(()=>{}); }
+  else { navigator.clipboard?.writeText(text).then(()=>alert(t('コピーしたよ！','Copied!'))).catch(()=>alert(text)); }
+}
+</script>
+</body>
+</html>
